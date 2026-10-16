@@ -1,10 +1,13 @@
 extends Node
 ## The bot's per-frame decisions (see bot.gd). Perfect information, limited by `skill`: the chance it reacts to each
 ## telegraphed attack or hazard. It fights in melee range, dashes through attacks just before they land, steps away
-## from hazards, grabs potions when hurt, and walks to the door when the room is clear.
+## from hazards, grabs potions when hurt, and walks to the door when the room is clear. Unless run with
+## abilities=off it also casts: Wave of Blood when crowded, Blood Plague down a line of enemies or at a distant
+## Witness or boss (see _plan_cast).
 
 var bot: SceneTree
 var _pressed := {}
+var _cast_aim := Vector2.ZERO  # set by _plan_cast when this frame's cast needs a particular aim
 var _rolled := {}
 var _stuck_t := 0.0
 var _stuck_pos := Vector3.ZERO
@@ -41,6 +44,7 @@ func _process(delta: float) -> void:
 		_retreat = true
 	elif hp_frac > 0.5:
 		_retreat = false
+	var casting := _plan_cast(slice, hero, hpos, living, reach)
 	if target != null:
 		var tpos := Vector2(target.global_position.x, target.global_position.z)
 		var to := tpos - hpos
@@ -49,9 +53,11 @@ func _process(delta: float) -> void:
 			move = to.normalized()
 		elif _retreat and hero.health < hero.max_health * 0.3:
 			move = -to.normalized()
-		# strike when it is in the arc
-		if best < reach + target.radius * 0.5 and hero.state == 0:
+		# strike when it is in the arc (not on a frame that casts: the swing would swallow the cast's "just pressed")
+		if best < reach + target.radius * 0.5 and hero.state == 0 and not casting:
 			_tap(&"attack")
+	if casting and _cast_aim != Vector2.ZERO:
+		aim = _cast_aim
 	elif slice.get("_door_open") and not slice.get("_transitioning"):
 		var door: Node3D = slice.get("_door")
 		var dv := Vector2(door.global_position.x - hpos.x, door.global_position.z - hpos.y)
@@ -119,6 +125,56 @@ func _process(delta: float) -> void:
 			_stuck_t = 0.0
 	_set_move(move)
 	_set_aim(aim)
+
+
+## Decides whether to cast this frame and presses the button; returns true if it did (at most one cast per frame).
+## Wave of Blood (slot 2): two or more enemies, or the boss, inside its radius. Blood Plague (slot 1): along the line
+## that crosses the most enemies not already rotting, when that is two or more, or one Witness or boss out of sword
+## reach. Casting is a choice, not a reflex, so `skill` does not gate it.
+func _plan_cast(slice: Node3D, hero: Node3D, hpos: Vector2, living: Array, reach: float) -> bool:
+	_cast_aim = Vector2.ZERO
+	if not bot.abilities_on() or hero.state == 2 or living.is_empty():
+		return false
+	var ab: Node = slice.abilities
+	if ab.can_use(1):
+		var radius := float(ab.slot_def(1)["radius"])
+		var inside := 0
+		var boss_inside := false
+		for e: Node3D in living:
+			if hpos.distance_to(Vector2(e.global_position.x, e.global_position.z)) - float(e.radius) <= radius * 0.9:
+				inside += 1
+				boss_inside = boss_inside or bool(e.data.get("boss", false))
+		if inside >= 2 or boss_inside:
+			_tap(&"ability_2")
+			return true
+	if ab.can_use(0):
+		var plague: Dictionary = ab.slot_def(0)
+		var flight := float(plague["range"]) + 0.6
+		var size := float(plague["size"])
+		var best_score := 0
+		var best_dir := Vector2.ZERO
+		for t: Node3D in living:
+			var tpos := Vector2(t.global_position.x, t.global_position.z)
+			var dir := (tpos - hpos).normalized()
+			var score := 0
+			for e: Node3D in living:
+				var rel := Vector2(e.global_position.x, e.global_position.z) - hpos
+				var along := rel.dot(dir)
+				if along < 0.0 or along > flight + float(e.radius) or float(e.plague_left) > 1.0:
+					continue
+				if absf(rel.dot(Vector2(-dir.y, dir.x))) <= size + float(e.radius):
+					score += 1
+			var lone_prize: bool = t.data.has("gaze") or bool(t.data.get("boss", false))
+			if lone_prize and hpos.distance_to(tpos) > reach and float(t.plague_left) <= 1.0:
+				score += 1  # a Witness or the boss is worth a clot on its own
+			if score > best_score:
+				best_score = score
+				best_dir = dir
+		if best_score >= 2:
+			_cast_aim = best_dir
+			_tap(&"ability_1")
+			return true
+	return false
 
 
 ## Sideways step out of any locked stare lane the hero is standing in; ZERO when there is none or it was not noticed.

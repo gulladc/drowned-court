@@ -7,14 +7,22 @@ python3 tools/balance/run_batch.py --runs 60 --pact none --skill 0.7 --out balan
 python3 tools/balance/run_batch.py --runs 30 --pact all  --skill 0.7 --out balance/pacts.jsonl   # none + every pact alone
 python3 tools/balance/report.py balance/pacts.jsonl
 godot --headless --path . --fixed-fps 60 -s tools/balance/bot.gd -- seed=1 pact=moon_glare skill=0.7   # one run
+python3 tools/balance/run_batch.py --runs 100 --label "old blood" --extra blood=per_hit:5,drain_per_second:0 --out balance/x.jsonl
 ```
-About 1 s per run (2 CPUs). Bot args: `seed`, `pact` (none | random | pact id: forced, whatever the Sanctum offers),
-`skill` (0..1), `max` (game seconds), `start` (room id), `hp` (start health multiplier). Results are JSON lines in
+About 1 s per run (use `--jobs 16` on the 24-thread Windows PC; `run_batch.py` finds Godot via `$GODOT`, PATH, or the
+known install in Downloads). Bot args: `seed`, `pact` (none | random | pact id: forced, whatever the Sanctum offers),
+`skill` (0..1), `max` (game seconds), `start` (room id), `hp` (start health multiplier), `abilities` (on | off),
+`blood` (override any `data/abilities.json` Blood key for the run, `key:value,...`), `label` (group name in the report;
+`run_batch.py --label` sets it). The report adds `casts` (abilities per run), `blood` (average Blood while enemies are
+alive) and `flush%` (share of that time with enough Blood for the dearest ability). Results are JSON lines in
 `balance/` (git-ignored). Files: `bot.gd` (run + recorder), `bot_brain.gd` (decisions), `stub_menus.gd` and
 `stub_pact_menu.gd` (replace the menus), `run_batch.py`, `report.py`.
 
 ## What the bot does and does not do
-Perfect information, melee only (it never uses Blood Plague or Wave of Blood, so since 0.6.0 its win rates understate the hero). It chases the nearest enemy, strikes in range, dashes just before a telegraphed attack
+Perfect information. Since 0.6.2 it casts (unless `abilities=off`): Wave of Blood when two or more enemies or the boss
+are inside its radius, Blood Plague down the line crossing the most enemies not already rotting (two or more), or at a
+Witness or the boss out of sword reach. Casting is not gated by `skill`, and its aim is perfect, so it gets more out of
+each cast than a person. It chases the nearest enemy, strikes in range, dashes just before a telegraphed attack
 lands, steps away from hazards, grabs potions under 70% health, retreats under 30%, walks to the door. `skill` is the
 chance it reacts to each attack or hazard. It sidesteps the Matriarch's locked stare lane (when the skill roll succeeds) but does NOT dodge the
 Witnesses' orbs or the Cantor's song, does not visit shrines, and never uses cover. Treat results as relative (compare pacts, rooms, changes) and not as human win rates until
@@ -63,3 +71,19 @@ combat and pacts move on, and the real balance pass waits until the Manor and mo
 The bot takes a `tiers` argument (see docs/MANOR.md): `library:3` by default (every pact available, no perks, so earlier
 benchmarks stay comparable), `none` for a fresh Manor (six pacts), `full` for everything restored. Bot results now include
 `coin_earned`, `coin_banked` and `coin_lost`. Fresh Manor 65% win, full Manor 93% (60 runs each).
+
+## Blood economy (build 0.6.2, 2026-10-16, 100 runs per group, skill 0.7, no pact, same seeds)
+The bot now uses abilities; the Blood settings of each build are replayed with `blood=` overrides.
+
+| group | win% | casts/run | Blood in fights | flush% | run time |
+|---|---|---|---|---|---|
+| melee only (`abilities=off`) | 66 | 0 | - | - | 109 s |
+| 0.6.0 Blood (5/hit, 8/kill, no drain in combat) | 98 | 20.2 | 60 | 76 | 70 s |
+| 0.6.1 Blood (3/hit, 5/kill, no drain in combat) | 84 | 16.5 | 26 | 25 | 71 s |
+| 0.6.2 Blood (3/5, drains 3/s always, 12/s out of combat) | 82 | 10.5 | 14 | 4 | 103 s |
+
+Read: the playtester's "Blood is abundant" in 0.6.0 matches the bot sitting on enough for Wave of Blood 76% of the
+fight. 0.6.2 halves the casts and almost never lets Blood pile up (4%), yet abilities are still worth about 16 points of
+win rate over the sword alone (82 vs 66). Every loss is in the boss room. Run time jumps with 0.6.2 (fewer casts,
+Blood does not carry into the boss), close to melee-only. The bot's casting is better than a person's (perfect aim
+and timing), so a human gets less than these numbers say.

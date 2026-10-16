@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Summarize bot results.  python3 tools/balance/report.py balance/baseline_skill0.7.jsonl [more.jsonl ...]
-Groups by pact policy; prints win rate, deaths by room, run time, damage per room, final stand rate."""
+Groups by label (run_batch.py --label) or else pact policy; prints win rate, deaths by room, run time, damage per
+room, final stand rate, ability casts per run and Blood: average during fights, and flush% = share of fight time with
+enough Blood for the dearest ability."""
 import json
 import statistics as st
 import sys
@@ -42,17 +44,24 @@ def summarize(rows, key):
             "dmg": {room: st.mean(v) for room, v in dmg.items()},
             "sanity_min": st.mean(r["sanity_min"] for r in ok),
             "unmoored": sum(r["outcome"] == "unmoored" for r in ok),
+            "casts": st.mean(sum((r.get("abilities_used") or {}).values()) for r in ok),
+            "blood_avg": st.mean(r.get("blood_avg", 0.0) for r in ok),
+            "flush": st.mean(r.get("blood_flush_pct", 0.0) for r in ok),
         })
     return sorted(out, key=lambda o: -o["win"])
 
 
 def main():
     rows = load(sys.argv[1:])
-    key = (lambda r: f"{r.get('policy')}") if len({r.get('skill') for r in rows}) == 1 else (lambda r: f"{r.get('policy')}@{r.get('skill')}")
-    print(f"{'group':26} {'n':>3} {'win%':>5} {'stand%':>6} {'time':>5} {'sanMin':>6}  dmg r1..r5               deaths by room")
+    def base(r):
+        return r.get("label") or str(r.get("policy"))
+    key = base if len({r.get("skill") for r in rows}) == 1 else (lambda r: f"{base(r)}@{r.get('skill')}")
+    print(f"{'group':26} {'n':>3} {'win%':>5} {'stand%':>6} {'time':>5} {'sanMin':>6} {'casts':>5} {'blood':>5} "
+          f"{'flush%':>6}  dmg r1..r5           deaths by room")
     for s in summarize(rows, key):
         d = " ".join(f"{s['dmg'][r]:3.0f}" for r in "12345")
-        print(f"{s['key']:26} {s['n']:3d} {s['win']*100:5.0f} {s['stand_rate']*100:6.0f} {s['time']:5.0f} {s['sanity_min']:6.0f}  {d}   {s['dead_room']}")
+        print(f"{s['key']:26} {s['n']:3d} {s['win']*100:5.0f} {s['stand_rate']*100:6.0f} {s['time']:5.0f} "
+              f"{s['sanity_min']:6.0f} {s['casts']:5.1f} {s['blood_avg']:5.0f} {s['flush']:6.0f}  {d}   {s['dead_room']}")
 
 
 main()

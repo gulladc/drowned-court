@@ -6,13 +6,16 @@ Env GODOT overrides the Godot binary path."""
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-GODOT = os.environ.get("GODOT", "/home/claude/godot-bin/x/Godot_v4.3-stable_linux.x86_64")
+# The Godot binary: $GODOT, else `godot` on PATH, else the known install on the user's Windows PC (see CLAUDE.md).
+WINDOWS_GODOT = Path.home() / "Downloads" / "Godot_v4.7.2-stable_win64.exe" / "Godot_v4.7.2-stable_win64_console.exe"
+GODOT = os.environ.get("GODOT") or shutil.which("godot") or str(WINDOWS_GODOT)
 
 
 def run_one(job):
@@ -38,11 +41,13 @@ def main():
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--out", required=True)
     ap.add_argument("--extra", nargs="*", default=[], help="extra key=value args for the bot, e.g. start=boss")
+    ap.add_argument("--label", default="", help="group name for report.py (default: the pact policy)")
     a = ap.parse_args()
     pacts = [a.pact]
     if a.pact == "all":
         pacts = ["none"] + sorted(p.stem for p in (ROOT / "data" / "pacts").glob("*.json"))
-    jobs = [(p, a.skill, a.seed0 + i, a.extra) for p in pacts for i in range(a.runs)]
+    extra = a.extra + ([f"label={a.label}"] if a.label else [])
+    jobs = [(p, a.skill, a.seed0 + i, extra) for p in pacts for i in range(a.runs)]
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     done = 0

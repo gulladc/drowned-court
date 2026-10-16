@@ -4,7 +4,9 @@ extends SceneTree
 ## Args: seed (int), pact (none | random | pact id), skill (0..1: chance it dodges each telegraphed attack),
 ## max (game seconds before the run is called a timeout), start (room id to begin in, e.g. boss), hp (start health x),
 ## tiers (Manor rooms restored, e.g. library:3,crypt:2; default library:3 = every pact, no perks; none = a fresh Manor;
-## full = every room fully restored).
+## full = every room fully restored), abilities (on | off: off fights with the sword and dash only, as before 0.6),
+## blood (override Blood tuning for this run, e.g. per_hit:5,drain_per_second:0), label (copied into the result so
+## report.py can group runs by it).
 ## The bot has perfect information (it reads enemy state) so treat results as relative, not as human win rates.
 
 const StubMenus := preload("res://tools/balance/stub_menus.gd")
@@ -13,7 +15,10 @@ const StubPactMenu := preload("res://tools/balance/stub_pact_menu.gd")
 var slice: Node3D
 var menus: CanvasLayer
 var pact_menu: CanvasLayer
-var args := {"seed": "1", "pact": "none", "skill": "0.7", "max": "1200", "start": "", "hp": "1.0", "tiers": "library:3"}
+var args := {
+	"seed": "1", "pact": "none", "skill": "0.7", "max": "1200", "start": "", "hp": "1.0", "tiers": "library:3",
+	"abilities": "on", "blood": "", "label": "",
+}
 
 var _t := 0.0
 var _hold: Dictionary = {}  # action -> frames left to hold
@@ -29,6 +34,9 @@ var _unstick_dir := Vector2.ZERO
 var _kills := 0
 var _seen := {}
 var _done := false
+var _fight_t := 0.0  # seconds with living enemies in the room
+var _blood_sum := 0.0  # Blood x seconds over those
+var _flush_t := 0.0  # of those, seconds with enough Blood for the dearest ability
 
 
 func _init() -> void:
@@ -57,6 +65,10 @@ func _run() -> void:
 	slice.menus = menus
 	slice.pact_menu = pact_menu
 	slice.run_log.enabled = false  # never write the bot's runs into a real log
+	for part in str(args["blood"]).split(",", false):  # Blood tuning overrides, e.g. per_hit:5
+		var kv := part.split(":")
+		if kv.size() == 2:
+			slice.abilities.blood.get("_cfg")[kv[0]] = float(kv[1])
 	slice.hero.set_process_priority(0)
 	_last_hp = slice.hero.health
 	if float(args["hp"]) != 1.0:
@@ -88,6 +100,10 @@ func skill() -> float:
 	return float(args["skill"])
 
 
+func abilities_on() -> bool:
+	return str(args["abilities"]) != "off"
+
+
 func finish(outcome: String) -> void:
 	if _done:
 		return
@@ -101,10 +117,15 @@ func finish(outcome: String) -> void:
 		"sanity_min": snappedf(_min_sanity, 0.1), "stand": fs.used, "kills": _kills,
 		"dmg_by_room": _round_all(_dmg_room), "time_by_room": _round_all(_room_time), "source": "bot",
 		"tiers": str(args["tiers"]), "coin_earned": slice.purse.earned, "coin_banked": slice.purse.banked,
-		"coin_lost": slice.purse.lost,
+		"coin_lost": slice.purse.lost, "abilities": str(args["abilities"]), "blood": str(args["blood"]),
+		"label": str(args["label"]), "blood_avg": snappedf(_blood_sum / maxf(_fight_t, 0.01), 0.1),
+		"blood_flush_pct": snappedf(_flush_t / maxf(_fight_t, 0.01) * 100.0, 0.1),
 	}
 	slice.run_log.finish(outcome, hero.health, hero.max_health, slice.sanity.value)
-	for key in ["sanity_before_pact", "sanity_at_room_start", "hp_pct_at_room_start", "potions", "stand_won", "max_hp"]:
+	for key in [
+		"sanity_before_pact", "sanity_at_room_start", "hp_pct_at_room_start", "potions", "stand_won", "max_hp",
+		"abilities_used",
+	]:
 		out[key] = slice.run_log.data.get(key)
 	print("RESULT ", JSON.stringify(out))
 	quit()
@@ -125,6 +146,15 @@ func tick(delta: float) -> void:
 		_dmg_room[room] = float(_dmg_room.get(room, 0.0)) + (_last_hp - hero.health)
 	_last_hp = hero.health
 	_min_sanity = minf(_min_sanity, slice.sanity.value)
+	if not slice.enemies.is_empty():
+		var blood = slice.abilities.blood
+		var dearest := 0.0
+		for slot in slice.abilities.loadout.size():
+			dearest = maxf(dearest, float(slice.abilities.slot_def(slot)["cost"]))
+		_fight_t += delta
+		_blood_sum += float(blood.value) * delta
+		if float(blood.value) >= dearest:
+			_flush_t += delta
 	var rkey := str(slice.room_index + 1)
 	_room_time[rkey] = float(_room_time.get(rkey, 0.0)) + delta
 	for e in slice.enemies:
