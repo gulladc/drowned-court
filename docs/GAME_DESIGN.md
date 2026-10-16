@@ -46,6 +46,21 @@ Real-time, top-down-ish action combat. Mouse and keyboard first, controller late
 - **Dash:** Short invulnerable dash with a cooldown.
 - **Two active abilities:** Cost Blood. Unlockable and swappable at the start of a run.
 - **Blood:** Ability resource. Gained by hitting and killing enemies, decays slowly out of combat.
+
+**Abilities (decided Oct 2026, not built yet).** Two equipped at a time, chosen before a run; the pool grows through the
+Training Yard (see section 7).
+
+| Ability | Status | Effect |
+|---|---|---|
+| Wave of Blood | starter | Circular burst that damages everything in a small radius around you. The "surrounded" answer. |
+| Blood Plague | starter | Medium-size, medium-range projectile that deals damage over time. The only ranged tool; infect a Witness, then break line of sight. |
+| Feral Thirst | Training Yard | Timed buff (not a toggle): basic attacks leech health for a few seconds. No healing cap; the timer and attack speed bound it. Open: leech once per swing (strongest hit) rather than per enemy, so packs do not multiply it. |
+| Blood Price | Training Yard | Pay health instead of Blood for a heavy, slow strike. |
+| Hemorrhage | Training Yard | Detonate every Blood Plague infection at once. |
+| Glamour | Training Yard, later | Charm the nearest enemy to fight for you for 5 s. Needs enemy factions and retargeting; bosses immune. |
+
+Cut: *Open the Eye* (a forbidden ability turning Witness stares on enemies) only works while a Witness is alive, so too
+few uses. Forbidden abilities still need a design.
 - **Health:** Standard. Restored rarely (Sanctum, specific drops).
 
 ### Sanity
@@ -114,6 +129,8 @@ a walkable hall with a door to each ruined room, every room its own area, each r
 - **Library:** unlocks pacts (and later abilities and loadouts).
 - **Chapel:** sanity. **Crypt:** health and potions. (Built.)
 - **Training yard** (combat skills, abilities), **Cellar / dining hall** (potions), **Servants' quarters** (economy). (Planned.)
+  Build order (Oct 2026): Blood and the two starter abilities, then the Training Yard, then the in-run vendor, then
+  Servants' quarters (its perks mostly modify the vendor).
 
 Currency is one currency, **Coin** (the working name Ichor was dropped), from enemy drops and later chests. Coin is at risk
 until banked: the Sanctum sends what you carry home, a victory banks the rest, and dying loses what you still carry. Later a
