@@ -1,0 +1,12 @@
+{
+  "id": "pale_feast",
+  "name": "Feast of Elders",
+  "patron": "The Pale Court",
+  "boon": "Each kill heals you for 8 health.",
+  "curse": "Enemies drop half as many potions.",
+  "sanity_cost": 15,
+  "effects": {
+    "kill_heal": 8.0,
+    "drop_chance": 0.5
+  }
+}

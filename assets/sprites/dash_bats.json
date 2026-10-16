@@ -1,0 +1,13 @@
+{
+  "image": "dash_bats.png",
+  "frame_w": 48,
+  "frame_h": 48,
+  "animations": {
+    "swarm": {
+      "row": 0,
+      "frames": 8,
+      "fps": 20.0,
+      "loop": true
+    }
+  }
+}

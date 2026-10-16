@@ -1,0 +1,61 @@
+{
+  "image": "drowned_matriarch.png",
+  "frame_w": 96,
+  "frame_h": 96,
+  "animations": {
+    "idle_e": {
+      "row": 0,
+      "frames": 4,
+      "fps": 4.0,
+      "loop": true
+    },
+    "idle_s": {
+      "row": 1,
+      "frames": 4,
+      "fps": 4.0,
+      "loop": true
+    },
+    "idle_n": {
+      "row": 2,
+      "frames": 4,
+      "fps": 4.0,
+      "loop": true
+    },
+    "walk_e": {
+      "row": 3,
+      "frames": 8,
+      "fps": 9.0,
+      "loop": true
+    },
+    "walk_s": {
+      "row": 4,
+      "frames": 8,
+      "fps": 9.0,
+      "loop": true
+    },
+    "walk_n": {
+      "row": 5,
+      "frames": 8,
+      "fps": 9.0,
+      "loop": true
+    },
+    "attack_e": {
+      "row": 6,
+      "frames": 6,
+      "fps": 8.0,
+      "loop": false
+    },
+    "attack_s": {
+      "row": 7,
+      "frames": 6,
+      "fps": 8.0,
+      "loop": false
+    },
+    "attack_n": {
+      "row": 8,
+      "frames": 6,
+      "fps": 8.0,
+      "loop": false
+    }
+  }
+}

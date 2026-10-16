@@ -1,0 +1,7 @@
+# Keep LF everywhere so shell scripts run in Git Bash and diffs match the sandbox history.
+* text=auto eol=lf
+
+*.png binary
+*.gif binary
+*.wav binary
+*.ogg binary

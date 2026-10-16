@@ -1,0 +1,133 @@
+{
+  "loss_accel": 1.5,
+  "sanctum_restore": 0,
+  "shrine_restore": 12,
+  "shrine_time": 1.6,
+  "states": [
+    {
+      "id": "lucid",
+      "label": "Lucid",
+      "min": 70,
+      "damage": 1.0,
+      "move_speed": 1.0,
+      "witness_drain": 1.0,
+      "color": [
+        0.65,
+        0.35,
+        0.85
+      ],
+      "aura": 0.0,
+      "flavor": "The fog in your mind is still.",
+      "flavor_rise": "Clarity returns, cold and thin.",
+      "note": ""
+    },
+    {
+      "id": "uneasy",
+      "label": "Uneasy",
+      "min": 40,
+      "damage": 1.1,
+      "move_speed": 1.0,
+      "witness_drain": 1.0,
+      "color": [
+        0.6,
+        0.5,
+        0.95
+      ],
+      "aura": 0.35,
+      "flavor": "A whisper at the edge of hearing.",
+      "note": ""
+    },
+    {
+      "id": "fraying",
+      "label": "Fraying",
+      "min": 15,
+      "damage": 1.25,
+      "move_speed": 1.05,
+      "witness_drain": 1.0,
+      "ui_lies": true,
+      "phantoms": true,
+      "color": [
+        0.4,
+        0.85,
+        0.7
+      ],
+      "aura": 0.65,
+      "flavor": "The walls remember your name.",
+      "note": "you will see things"
+    },
+    {
+      "id": "broken",
+      "label": "Broken",
+      "min": 0,
+      "damage": 1.5,
+      "move_speed": 1.1,
+      "witness_drain": 1.0,
+      "ui_lies": true,
+      "phantoms": true,
+      "color": [
+        0.8,
+        1.0,
+        0.55
+      ],
+      "aura": 1.0,
+      "flavor": "You are the thing in the dark.",
+      "note": "the mind is nearly gone"
+    }
+  ],
+  "presentation": {
+    "fog_density": 0.03,
+    "fog_color": [
+      0.45,
+      0.62,
+      0.5
+    ],
+    "saturation": -0.25,
+    "contrast": 0.1,
+    "ambient_color": [
+      0.2,
+      0.26,
+      0.2
+    ],
+    "vignette": 0.35,
+    "distortion": 1.0,
+    "smoothing": 0.4
+  },
+  "phantoms": {
+    "interval": [
+      7.0,
+      14.0
+    ],
+    "lifetime": [
+      3.0,
+      5.0
+    ],
+    "alpha": 0.45,
+    "vanish_distance": 2.5
+  },
+  "ui_lies": {
+    "interval": [
+      6.0,
+      12.0
+    ],
+    "duration": 1.2
+  },
+  "threshold": {
+    "slow_scale": 0.3,
+    "slow_seconds_first": 1.1,
+    "slow_seconds": 0.6,
+    "hold_first": 3.4,
+    "hold": 1.7
+  },
+  "final_stand": {
+    "enemy": "hollow_self",
+    "intro": 2.2,
+    "restore": 25,
+    "hero_min_health": 0.6,
+    "hero_damage_mult": 1.2,
+    "spawn_distance": 9.0,
+    "scar": {
+      "name": "Hollow Scar",
+      "sanity_loss": 1.25
+    }
+  }
+}

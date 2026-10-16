@@ -1,0 +1,120 @@
+{
+  "intro": "The gates hang open. No one has lived here in a very long time.",
+  "rooms": [
+    {
+      "id": "library",
+      "name": "The Library",
+      "kind": "shelf",
+      "blurb": "Rows of rotted spines. Somewhere in here the family wrote down what it did.",
+      "tiers": [
+        {
+          "name": "Dust sheets off",
+          "cost": 150,
+          "perk": "Two more pacts can be offered at the Sanctum: Lullaby of the Deep, Elder's Hunger.",
+          "unlock_pacts": [
+            "choir_lullaby",
+            "pale_hunger"
+          ],
+          "effects": {},
+          "note": "A ledger with the last pages torn out. The dates stop in the same autumn."
+        },
+        {
+          "name": "Reading table",
+          "cost": 400,
+          "perk": "Two more pacts: Lunacy, Feast of Elders.",
+          "unlock_pacts": [
+            "moon_lunacy",
+            "pale_feast"
+          ],
+          "effects": {},
+          "note": "Letters to a house physician. Each one asks about the water."
+        },
+        {
+          "name": "The locked cabinet",
+          "cost": 900,
+          "perk": "The last two pacts: Drowned Dirge, Third Eye.",
+          "unlock_pacts": [
+            "choir_dirge",
+            "moon_third_eye"
+          ],
+          "effects": {},
+          "note": "Someone bound their own name into the oldest volume, over another name scratched out."
+        }
+      ],
+      "door_x": -6.0
+    },
+    {
+      "id": "chapel",
+      "name": "The Chapel",
+      "kind": "altar",
+      "blurb": "A family chapel, the pews gone to mould. The candles still know how to be lit.",
+      "tiers": [
+        {
+          "name": "Candles relit",
+          "cost": 120,
+          "perk": "Sanity is lost 10% more slowly, pact costs included.",
+          "effects": {
+            "sanity_loss": 0.9
+          },
+          "note": "Names scratched along the altar rail. Children's names, mostly."
+        },
+        {
+          "name": "The vestry swept",
+          "cost": 350,
+          "perk": "Sanity is lost another 10% more slowly.",
+          "effects": {
+            "sanity_loss": 0.9
+          },
+          "note": "A confessional with the grille broken from the inside."
+        },
+        {
+          "name": "Bells restored",
+          "cost": 800,
+          "perk": "Sanity is lost another 10% more slowly.",
+          "effects": {
+            "sanity_loss": 0.9
+          },
+          "note": "The bell rope is still wet."
+        }
+      ],
+      "door_x": -2.0
+    },
+    {
+      "id": "crypt",
+      "name": "The Crypt",
+      "kind": "tomb",
+      "blurb": "The family vault. There are more slabs than there were ever relatives.",
+      "tiers": [
+        {
+          "name": "Slabs cleared",
+          "cost": 120,
+          "perk": "Maximum health +10%.",
+          "effects": {
+            "max_health": 1.1
+          },
+          "note": "Every slab is carved with a name. Every second slab is the same name."
+        },
+        {
+          "name": "The old bloodline",
+          "cost": 350,
+          "perk": "Maximum health another +10%.",
+          "effects": {
+            "max_health": 1.1
+          },
+          "note": "The oldest tomb is empty and the lid is on the inside."
+        },
+        {
+          "name": "Sealed and blessed",
+          "cost": 800,
+          "perk": "Maximum health another +10%, and health potions heal 20% more.",
+          "effects": {
+            "max_health": 1.1,
+            "pickup_heal": 1.2
+          },
+          "note": "A shrine to the one who was not buried here."
+        }
+      ],
+      "door_x": 2.0
+    }
+  ]
+}

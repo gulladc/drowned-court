@@ -1,0 +1,51 @@
+{
+  "id": "tentacle_pup",
+  "name": "Tentacle Pup",
+  "sheet": "tentacle_pup",
+  "directional": true,
+  "hp": 12,
+  "speed": 5.2,
+  "radius": 0.45,
+  "aggro_range": 14.0,
+  "interruptible": true,
+  "drop_chance": 0.07,
+  "coin": [1, 3],
+  "anims": {
+    "idle": "idle",
+    "move": "walk",
+    "attack": "attack"
+  },
+  "glow": {
+    "color": [
+      0.35,
+      0.95,
+      0.55
+    ],
+    "energy": 0.45
+  },
+  "attack": {
+    "name": "Bite",
+    "range": 1.1,
+    "arc_degrees": 360,
+    "hit_time": 0.06,
+    "duration": 0.4,
+    "damage": 6,
+    "knockback": 3.0,
+    "cooldown": 0.8,
+    "lunge": 1.5,
+    "telegraph": {
+      "style": "none"
+    }
+  },
+  "corpse": {
+    "texture": "res://assets/vfx/corpse_drowned.png",
+    "size_m": 1.1,
+    "lifetime": 5.0
+  },
+  "rush": {
+    "duration": 1.8,
+    "recover_min": 1.0,
+    "recover_max": 2.0,
+    "retreat_speed": 1.2
+  }
+}

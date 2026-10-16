@@ -1,0 +1,12 @@
+{
+  "id": "choir_hymn",
+  "name": "Hymn of Still Water",
+  "patron": "The Drowned Choir",
+  "boon": "You regain 1.2 health every second.",
+  "curse": "You deal 15% less damage.",
+  "sanity_cost": 18,
+  "effects": {
+    "regen": 1.2,
+    "damage": 0.85
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "choir_dirge",
+  "name": "Drowned Dirge",
+  "patron": "The Drowned Choir",
+  "boon": "Health potions restore 60% more.",
+  "curse": "Enemies drop 30% fewer potions.",
+  "sanity_cost": 15,
+  "effects": {
+    "pickup_heal": 1.6,
+    "drop_chance": 0.7
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "image": "drowned_cantor.png",
+  "frame_w": 80,
+  "frame_h": 80,
+  "animations": {
+    "idle_e": {
+      "row": 0,
+      "frames": 4,
+      "fps": 4.0,
+      "loop": true
+    },
+    "idle_s": {
+      "row": 1,
+      "frames": 4,
+      "fps": 4.0,
+      "loop": true
+    },
+    "idle_n": {
+      "row": 2,
+      "frames": 4,
+      "fps": 4.0,
+      "loop": true
+    },
+    "sing_e": {
+      "row": 3,
+      "frames": 9,
+      "fps": 8.0,
+      "loop": true
+    },
+    "sing_s": {
+      "row": 4,
+      "frames": 9,
+      "fps": 8.0,
+      "loop": true
+    },
+    "sing_n": {
+      "row": 5,
+      "frames": 9,
+      "fps": 8.0,
+      "loop": true
+    }
+  }
+}

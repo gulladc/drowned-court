@@ -1,0 +1,181 @@
+extends Node
+## The bot's per-frame decisions (see bot.gd). Perfect information, limited by `skill`: the chance it reacts to each
+## telegraphed attack or hazard. It fights in melee range, dashes through attacks just before they land, steps away
+## from hazards, grabs potions when hurt, and walks to the door when the room is clear.
+
+var bot: SceneTree
+var _pressed := {}
+var _rolled := {}
+var _stuck_t := 0.0
+var _stuck_pos := Vector3.ZERO
+var _unstick := 0.0
+var _unstick_dir := Vector2.ZERO
+var _retreat := false
+
+
+func _process(delta: float) -> void:
+	var slice: Node3D = bot.slice
+	bot.tick(delta)
+	_release_held()
+	var hero: Node3D = slice.hero
+	if hero.state == 3 or slice.is_hero_dead():
+		_set_move(Vector2.ZERO)
+		return
+	var hpos := Vector2(hero.global_position.x, hero.global_position.z)
+	var move := Vector2.ZERO
+	var aim := Vector2.ZERO
+	var living: Array = []
+	for e in slice.enemies:
+		if is_instance_valid(e) and e.state != 4 and e.visible:
+			living.append(e)
+	var target: Node3D = null
+	var best := INF
+	for e: Node3D in living:
+		var d := hpos.distance_to(Vector2(e.global_position.x, e.global_position.z))
+		if d < best:
+			best = d
+			target = e
+	var reach: float = float(hero.stats["attack"]["range"]) * float(slice.mods["attack_range"])
+	var hp_frac: float = hero.health / hero.max_health
+	if hp_frac < 0.3:
+		_retreat = true
+	elif hp_frac > 0.5:
+		_retreat = false
+	if target != null:
+		var tpos := Vector2(target.global_position.x, target.global_position.z)
+		var to := tpos - hpos
+		aim = to.normalized()
+		if best > reach * 0.8:
+			move = to.normalized()
+		elif _retreat and hero.health < hero.max_health * 0.3:
+			move = -to.normalized()
+		# strike when it is in the arc
+		if best < reach + target.radius * 0.5 and hero.state == 0:
+			_tap(&"attack")
+	elif slice.get("_door_open") and not slice.get("_transitioning"):
+		var door: Node3D = slice.get("_door")
+		var dv := Vector2(door.global_position.x - hpos.x, door.global_position.z - hpos.y)
+		move = dv.normalized()
+	# potions when hurt and nothing is close
+	if hp_frac < 0.7 and (target == null or best > 3.0):
+		for orb: Node3D in slice.get("_pickups"):
+			if is_instance_valid(orb):
+				move = (Vector2(orb.global_position.x, orb.global_position.z) - hpos).normalized()
+				break
+	# hazards: step away (and dash through anything about to land) when the roll says the bot notices them
+	var flee := Vector2.ZERO
+	var want_dash := false
+	for h in get_tree().get_nodes_in_group(&"hazards"):
+		if not is_instance_valid(h) or not (h is Node3D):
+			continue
+		var hv := hpos - Vector2(h.global_position.x, h.global_position.z)
+		if hv.length() < 2.4:
+			var id: int = h.get_instance_id()
+			if not _rolled.has(id):
+				_rolled[id] = randf() < bot.skill()
+			if _rolled[id]:
+				flee += hv.normalized() * (2.4 - hv.length())
+				if hv.length() < 1.3:
+					want_dash = true
+	if flee.length() > 0.01:
+		move = (move * 0.3 + flee.normalized()).normalized()
+	# a locked stare lane (the Matriarch): when the roll says the bot notices, step out of it sideways
+	var lane_move := _lane_dodge(slice, hpos)
+	if lane_move != Vector2.ZERO:
+		move = lane_move
+	# telegraphed enemy attacks: dash just before they land
+	for e: Node3D in living:
+		if e.state != 2:
+			_rolled.erase(e.get_instance_id())
+			continue
+		var atk: Dictionary = e._atk
+		var kind := str(atk.get("type", "melee"))
+		var id2: int = e.get_instance_id()
+		if not _rolled.has(id2):
+			_rolled[id2] = randf() < bot.skill()
+		if not _rolled[id2] or kind == "seals" or kind == "wave" or kind == "echoes":
+			continue
+		var d2 := hpos.distance_to(Vector2(e.global_position.x, e.global_position.z))
+		var rng: float = float(atk.get("distance", atk.get("range", 3.0))) + 0.8
+		var left: float = float(atk["hit_time"]) - e._state_t
+		if d2 < rng and left <= 0.14 and left > -0.04:
+			want_dash = true
+	if want_dash and hero.dash_cooldown <= 0.0 and hero.state != 2:
+		var dir := move if move.length() > 0.1 else -aim
+		_set_move(dir)
+		_tap(&"dash")
+	# stuck behind a pillar: wander for a moment
+	if _unstick > 0.0:
+		_unstick -= delta
+		move = _unstick_dir
+	elif move.length() > 0.1:
+		_stuck_t += delta
+		if hero.global_position.distance_to(_stuck_pos) > 0.4:
+			_stuck_pos = hero.global_position
+			_stuck_t = 0.0
+		elif _stuck_t > 1.0:
+			_unstick = 0.6
+			_unstick_dir = Vector2.from_angle(randf() * TAU)
+			_stuck_t = 0.0
+	_set_move(move)
+	_set_aim(aim)
+
+
+## Sideways step out of any locked stare lane the hero is standing in; ZERO when there is none or it was not noticed.
+func _lane_dodge(slice: Node3D, hpos: Vector2) -> Vector2:
+	var stares: Dictionary = slice.director.get("_stares")
+	for e in stares.keys():
+		var st: Dictionary = stares[e]
+		var key := "lane%d" % (e.get_instance_id() if is_instance_valid(e) else 0)
+		if not is_instance_valid(e) or not bool(st.get("lane_locked", false)) or not st.has("aim"):
+			_rolled.erase(key)
+			continue
+		var gaze: Dictionary = e.data["gaze"]
+		var aim := Vector2((st["aim"] as Vector3).x, (st["aim"] as Vector3).z)
+		var rel := hpos - Vector2(e.global_position.x, e.global_position.z)
+		var half := float(gaze.get("width_max", 1.6)) * 0.5 + 0.4
+		var side := rel.dot(Vector2(-aim.y, aim.x))
+		if rel.dot(aim) <= 0.0 or absf(side) > half + 0.8:
+			continue
+		if not _rolled.has(key):
+			_rolled[key] = randf() < bot.skill()
+		if _rolled[key]:
+			return Vector2(-aim.y, aim.x) * (1.0 if side >= 0.0 else -1.0)
+	return Vector2.ZERO
+
+
+func _set_move(v: Vector2) -> void:
+	_axis(&"move_right", &"move_left", v.x)
+	_axis(&"move_down", &"move_up", v.y)
+
+
+func _set_aim(v: Vector2) -> void:
+	if v.length() < 0.1:
+		return
+	_axis(&"aim_right", &"aim_left", v.x)
+	_axis(&"aim_down", &"aim_up", v.y)
+
+
+func _axis(pos: StringName, neg: StringName, value: float) -> void:
+	if value > 0.01:
+		Input.action_press(pos, minf(value, 1.0))
+		Input.action_release(neg)
+	elif value < -0.01:
+		Input.action_press(neg, minf(-value, 1.0))
+		Input.action_release(pos)
+	else:
+		Input.action_release(pos)
+		Input.action_release(neg)
+
+
+func _tap(action: StringName) -> void:
+	Input.action_press(action)
+	_pressed[action] = 2
+
+
+func _release_held() -> void:
+	for a in _pressed.keys():
+		_pressed[a] -= 1
+		if _pressed[a] <= 0:
+			Input.action_release(a)
+			_pressed.erase(a)

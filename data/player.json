@@ -1,0 +1,24 @@
+{
+  "sheet": "player_pixellab",
+  "max_health": 100,
+  "move_speed": 4.2,
+  "radius": 0.4,
+  "hurt_invuln": 0.6,
+  "attack": {
+    "damage": 10,
+    "range": 2.6,
+    "arc_degrees": 110,
+    "hit_time": 0.16,
+    "knockback": 5.0,
+    "lunge": 1.4,
+    "cancel_time": 0.3,
+    "max_duration": 0.45
+  },
+  "dash": {
+    "speed": 22.0,
+    "duration": 0.22,
+    "cooldown": 0.7,
+    "invuln": 0.3
+  },
+  "show_swing_arc": true
+}

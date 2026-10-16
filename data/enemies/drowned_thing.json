@@ -1,0 +1,48 @@
+{
+  "id": "drowned_thing",
+  "name": "Drowned Thing",
+  "sheet": "drowned_thing",
+  "tint": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "hp": 80,
+  "speed": 1.5,
+  "radius": 1.0,
+  "aggro_range": 11.0,
+  "interruptible": false,
+  "drop_chance": 0.4,
+  "coin": [4, 7],
+  "anims": {
+    "idle": "idle",
+    "move": "idle",
+    "attack": "attack"
+  },
+  "attack": {
+    "range": 3.4,
+    "arc_degrees": 360,
+    "hit_time": 0.55,
+    "duration": 0.85,
+    "damage": 18,
+    "knockback": 6.0,
+    "cooldown": 1.9,
+    "lunge": 2.4
+  },
+  "telegraph_texture": "res://assets/vfx/telegraph_seal.png",
+  "telegraph_offsets_x": [
+    0.03,
+    0.18,
+    0.43,
+    0.53,
+    0.28
+  ],
+  "corpse": {
+    "texture": "res://assets/vfx/corpse_drowned.png",
+    "size_m": 1.9,
+    "lifetime": 8.0
+  },
+  "directional": true,
+  "knockback_resist": 0.7,
+  "attack_armor": true
+}

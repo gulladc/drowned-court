@@ -1,0 +1,24 @@
+{
+  "id": "boss",
+  "name": "The Drowned Throne",
+  "type": "boss",
+  "hero_start": [
+    0.0,
+    4.0
+  ],
+  "pillars": [
+    [
+      -6.0,
+      -1.0
+    ],
+    [
+      6.0,
+      -1.0
+    ]
+  ],
+  "waves": [
+    {
+      "drowned_matriarch": 1
+    }
+  ]
+}

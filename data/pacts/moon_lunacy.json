@@ -1,0 +1,12 @@
+{
+  "id": "moon_lunacy",
+  "name": "Lunacy",
+  "patron": "The Hollow Moon",
+  "boon": "While Fraying or Broken you deal 40% more damage.",
+  "curse": "Your mind drains 30% faster.",
+  "sanity_cost": 15,
+  "effects": {
+    "insane_damage": 0.4,
+    "sanity_loss": 1.3
+  }
+}

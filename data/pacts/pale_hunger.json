@@ -1,0 +1,13 @@
+{
+  "id": "pale_hunger",
+  "name": "Elder's Hunger",
+  "patron": "The Pale Court",
+  "boon": "You deal 15% more damage and move 10% faster.",
+  "curse": "Health potions restore 40% less.",
+  "sanity_cost": 18,
+  "effects": {
+    "damage": 1.15,
+    "move_speed": 1.1,
+    "pickup_heal": 0.6
+  }
+}

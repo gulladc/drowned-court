@@ -1,0 +1,12 @@
+{
+  "id": "moon_third_eye",
+  "name": "Third Eye",
+  "patron": "The Hollow Moon",
+  "boon": "15% of your hits are critical and deal double damage.",
+  "curse": "You take 15% more damage.",
+  "sanity_cost": 18,
+  "effects": {
+    "crit_chance": 0.15,
+    "hurt_taken": 1.15
+  }
+}

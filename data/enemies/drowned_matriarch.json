@@ -1,0 +1,183 @@
+{
+  "id": "drowned_matriarch",
+  "name": "The Drowned Matriarch",
+  "sheet": "drowned_matriarch",
+  "hp": 400,
+  "speed": 2.5,
+  "radius": 0.85,
+  "aggro_range": 40.0,
+  "interruptible": false,
+  "drop_chance": 0.0,
+  "coin": [40, 40],
+  "anims": {
+    "idle": "idle",
+    "move": "walk",
+    "attack": "attack"
+  },
+  "attack": {
+    "name": "Cleave",
+    "range": 3.6,
+    "arc_degrees": 110,
+    "hit_time": 0.5,
+    "duration": 0.85,
+    "damage": 28,
+    "knockback": 6.0,
+    "cooldown": 0.7,
+    "lunge": 2.5,
+    "telegraph": {
+      "style": "cone",
+      "color": [
+        0.55,
+        0.75,
+        1.0
+      ],
+      "fill": 0.45,
+      "edge": 0.4,
+      "fill_alpha": 0.18
+    }
+  },
+  "corpse": {
+    "texture": "res://assets/vfx/corpse_drowned.png",
+    "size_m": 3.2,
+    "lifetime": 10.0
+  },
+  "scale": 1.4,
+  "boss": true,
+  "extra_attacks": [
+    {
+      "name": "Tentacle thrash",
+      "range": 3.1,
+      "arc_degrees": 360,
+      "hit_time": 0.7,
+      "duration": 1.05,
+      "damage": 30,
+      "knockback": 8.0,
+      "cooldown": 0.9,
+      "lunge": 0.0,
+      "use_range": [
+        0.0,
+        2.6
+      ],
+      "telegraph": {
+        "style": "seal"
+      }
+    },
+    {
+      "name": "Seal summoning",
+      "type": "seals",
+      "range": 16.0,
+      "arc_degrees": 360,
+      "hit_time": 0.8,
+      "duration": 1.3,
+      "damage": 32,
+      "knockback": 7.0,
+      "cooldown": 1.3,
+      "count": 6,
+      "seal_radius": 1.7,
+      "seal_delay": 1.4,
+      "seal_stagger": 0.18,
+      "use_range": [
+        4.0,
+        40.0
+      ],
+      "weight": 1.5,
+      "telegraph": {
+        "style": "none"
+      }
+    },
+    {
+      "name": "Spiral seals",
+      "type": "seals",
+      "pattern": "spiral",
+      "range": 16.0,
+      "arc_degrees": 360,
+      "hit_time": 0.9,
+      "duration": 1.4,
+      "damage": 30,
+      "knockback": 7.0,
+      "cooldown": 1.5,
+      "count": 20,
+      "arms": 2,
+      "start_radius": 2.4,
+      "radial_step": 0.6,
+      "angle_step": 0.5,
+      "seal_radius": 1.3,
+      "seal_delay": 1.3,
+      "seal_stagger": 0.2,
+      "use_range": [
+        2.5,
+        40.0
+      ],
+      "weight": 1.4,
+      "telegraph": {
+        "style": "none"
+      }
+    },
+    {
+      "name": "Seal barrage",
+      "type": "seals",
+      "range": 16.0,
+      "arc_degrees": 360,
+      "hit_time": 0.9,
+      "duration": 1.4,
+      "damage": 30,
+      "knockback": 7.0,
+      "cooldown": 1.6,
+      "count": 10,
+      "seal_radius": 1.5,
+      "seal_delay": 1.35,
+      "seal_stagger": 0.14,
+      "use_range": [
+        2.5,
+        40.0
+      ],
+      "weight": 1.2,
+      "from_phase": 1,
+      "telegraph": {
+        "style": "none"
+      }
+    }
+  ],
+  "phases": [
+    {
+      "hp_fraction": 0.5,
+      "summon": {
+        "cultist": 3
+      },
+      "speed_mult": 1.15,
+      "cooldown_mult": 0.85
+    },
+    {
+      "hp_fraction": 0.25,
+      "speed_mult": 1.15,
+      "cooldown_mult": 0.75
+    }
+  ],
+  "directional": true,
+  "glow": {
+    "color": [
+      0.65,
+      0.35,
+      1.0
+    ],
+    "energy": 0.8,
+    "flare_energy": 3.0
+  },
+  "telegraph_texture": "res://assets/vfx/telegraph_seal.png",
+  "gaze": {
+    "trigger": "phase",
+    "mode": "lane",
+    "lock": 0.6,
+    "width_min": 0.9,
+    "width_max": 1.7,
+    "range": 40.0,
+    "charge": 1.8,
+    "burst": 14,
+    "cooldown": 0.0,
+    "color": [
+      0.75,
+      0.45,
+      1.0
+    ]
+  }
+}

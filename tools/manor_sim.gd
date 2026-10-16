@@ -1,0 +1,115 @@
+extends SceneTree
+## Headless checks of the Manor meta layer: save and load, restoring tiers, perks reaching a run, the Library's pact
+## unlocks, coin drops, banking at the Sanctum and losing what is carried on death.
+##   godot --headless --path . --fixed-fps 60 -s tools/manor_sim.gd
+
+const MetaSave := preload("res://scripts/meta.gd")
+
+var _fails := 0
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+func _check(label: String, ok: bool) -> void:
+	print(("PASS  " if ok else "FAIL  ") + label)
+	if not ok:
+		_fails += 1
+
+
+func _run() -> void:
+	# --- save, restore, load -------------------------------------------------------------------------------------
+	var path := "user://manor_sim_save.json"
+	DirAccess.remove_absolute(path)
+	Engine.set_meta(&"meta_path", path)
+	var m := MetaSave.new()
+	_check("a fresh save starts empty", m.coin == 0 and m.tier_of("library") == 0)
+	m.add_coin(200)
+	var bought: bool = m.restore("chapel")
+	_check("restoring Chapel tier 1 (120) with 200 coin works", bought and m.tier_of("chapel") == 1)
+	_check("restoring spends the coin (120)", m.coin == 80)
+	_check("cannot afford Chapel tier 2 (350)", not m.can_restore("chapel"))
+	m.add_coin(2000)
+	for i in 5:
+		m.restore("crypt")
+	_check("the Crypt stops at its last tier", m.tier_of("crypt") == 3 and m.next_tier("crypt").is_empty())
+	m.record_run("victory", 5)
+	var again := MetaSave.new()
+	_check("the save reloads", again.coin == m.coin and again.tier_of("crypt") == 3 and again.wins == 1)
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("{ not json")
+	f.close()
+	var broken := MetaSave.new()
+	_check("a corrupt save starts fresh instead of crashing", broken.coin == 0)
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(path + ".bad")
+	Engine.remove_meta(&"meta_path")
+
+	# --- pact unlocks ------------------------------------------------------------------------------------------
+	var fresh := MetaSave.new()
+	_check("headless runs never persist", not fresh.persist)
+	_check("all six unlockable pacts start locked", fresh.locked_pact_ids().size() == 6)
+	Engine.set_meta(&"meta_tiers", {"library": 2})
+	var lib := MetaSave.new()
+	_check("Library tier 2 unlocks four pacts", lib.unlocked_pact_ids().size() == 4 and lib.locked_pact_ids().size() == 2)
+
+	# --- perks and coin in a real run ----------------------------------------------------------------------------
+	Engine.set_meta(&"meta_tiers", {"library": 1, "chapel": 2, "crypt": 3})
+	var slice: Node3D = (load("res://scenes/slice.tscn") as PackedScene).instantiate()
+	root.add_child(slice)
+	await create_timer(0.5).timeout
+	_check("Crypt 3 gives +33% max health (133)", absi(int(slice.hero.max_health) - 133) <= 1)
+	_check("the hero starts the run at full health", is_equal_approx(slice.hero.health, slice.hero.max_health))
+	_check("Chapel 2 cuts sanity loss to 81%", absf(float(slice.mods["sanity_loss"]) - 0.81) < 0.001)
+	_check("Crypt 3 makes potions heal 20% more", absf(float(slice.mods["pickup_heal"]) - 1.2) < 0.001)
+	_check("the Sanctum's pool is 6 starting pacts + 2 from the Library", slice.pact_pool.size() == 8)
+
+	slice._wave_timer = 9999.0
+	for e in slice.enemies:
+		e.queue_free()
+	slice.enemies.clear()
+	var thing = slice.spawn_enemy_at("drowned_thing", slice.hero.global_position + Vector3(1.0, 0.0, 0.0))
+	thing.take_damage(9999.0, Vector2.RIGHT, 0.0)
+	await create_timer(1.5).timeout
+	_check("killing an enemy drops coin that the hero collects", slice.purse.carried >= 4 and slice.purse.carried <= 7)
+
+	var carried: int = slice.purse.carried
+	slice._enter_room(3)  # the Sanctum
+	_check("the Sanctum banks the carried coin", slice.purse.carried == 0 and slice.purse.banked == carried)
+	_check("the banked coin reaches the Manor", slice.meta.coin == carried)
+
+	slice.purse.earn(25)
+	var summary: String = slice._settle_run("death")
+	_check("dying loses the unbanked coin", slice.purse.lost == 25 and slice.purse.carried == 0)
+	_check("the result line says so", summary.contains("25 lost"))
+	_check("settling twice counts once", slice._settle_run("death") == "" and slice.meta.runs == 1)
+
+	# --- scene flow: Manor -> run -> Manor ---------------------------------------------------------------------------
+	slice.queue_free()
+	await process_frame
+	change_scene_to_file("res://scenes/manor.tscn")
+	await create_timer(0.8).timeout
+	var manor: Node3D = current_scene
+	_check("the Manor is the scene after changing to it", manor != null and manor.name == "Manor")
+	_check("the hall has a door per room plus the cellar", manor._doors.size() == 4 and manor.stations.is_empty())
+	manor.hero.global_position = Vector3(-6.0, 0.0, -5.0)  # into the Library door
+	await create_timer(1.5).timeout
+	manor = current_scene
+	_check("the Library door opens the Library room", manor.area == "library" and manor.stations.size() == 1)
+	_check("the Library holds only its own furnishing", manor.stations[0].room_id == "library")
+	manor.hero.global_position = Vector3(0.0, 0.0, 5.0)  # onto the way back
+	await create_timer(1.5).timeout
+	manor = current_scene
+	_check("the way back returns to the hall", manor.area == "hall")
+	_check("you arrive at the door you left", absf(manor.hero.global_position.x + 6.0) < 0.5)
+	manor.hero.global_position = Vector3(6.0, 0.0, -5.0)  # into the cellar door
+	await create_timer(1.5).timeout
+	_check("walking into the cellar door starts a run", current_scene != null and current_scene.name == "Slice")
+	current_scene.menus._to_manor()
+	await create_timer(0.8).timeout
+	_check("the result screen leads back to the Manor", current_scene != null and current_scene.name == "Manor")
+
+	Engine.remove_meta(&"meta_tiers")
+	print("manor sim: ", "ALL PASSED" if _fails == 0 else "%d FAILED" % _fails)
+	quit(_fails)

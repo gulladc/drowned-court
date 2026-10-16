@@ -1,0 +1,11 @@
+{
+  "rooms": [
+	"room_1",
+	"room_2",
+	"room_3",
+	"sanctum",
+    "boss"
+  ],
+  "sanity_max": 100,
+  "sanctum_heal_fraction": 0.3
+}

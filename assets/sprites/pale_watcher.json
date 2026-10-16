@@ -1,0 +1,43 @@
+{
+  "image": "pale_watcher.png",
+  "frame_w": 64,
+  "frame_h": 64,
+  "animations": {
+    "idle_e": {
+      "row": 0,
+      "frames": 4,
+      "fps": 4.0,
+      "loop": true
+    },
+    "idle_s": {
+      "row": 1,
+      "frames": 4,
+      "fps": 4.0,
+      "loop": true
+    },
+    "idle_n": {
+      "row": 2,
+      "frames": 4,
+      "fps": 4.0,
+      "loop": true
+    },
+    "attack_e": {
+      "row": 3,
+      "frames": 6,
+      "fps": 3.75,
+      "loop": false
+    },
+    "attack_s": {
+      "row": 4,
+      "frames": 6,
+      "fps": 3.75,
+      "loop": false
+    },
+    "attack_n": {
+      "row": 5,
+      "frames": 6,
+      "fps": 3.75,
+      "loop": false
+    }
+  }
+}

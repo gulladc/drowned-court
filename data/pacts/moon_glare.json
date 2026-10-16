@@ -1,0 +1,12 @@
+{
+  "id": "moon_glare",
+  "name": "Waxing Glare",
+  "patron": "The Hollow Moon",
+  "boon": "You deal 30% more damage.",
+  "curse": "You take 20% more damage.",
+  "sanity_cost": 25,
+  "effects": {
+    "damage": 1.3,
+    "hurt_taken": 1.2
+  }
+}

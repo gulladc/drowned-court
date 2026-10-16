@@ -1,0 +1,12 @@
+{
+  "id": "choir_tide",
+  "name": "Tidebound",
+  "patron": "The Drowned Choir",
+  "boon": "Enemies move 15% slower.",
+  "curse": "Your maximum health is reduced by 20%.",
+  "sanity_cost": 18,
+  "effects": {
+    "enemy_speed": 0.85,
+    "max_health": 0.8
+  }
+}

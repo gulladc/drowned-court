@@ -1,0 +1,74 @@
+{
+  "ambient": {
+    "color": [
+      0.17,
+      0.18,
+      0.25
+    ],
+    "energy": 0.45
+  },
+  "moon": {
+    "color": [
+      0.4,
+      0.5,
+      0.9
+    ],
+    "energy": 0.2
+  },
+  "fog": {
+    "density": 0.036,
+    "albedo": [
+      0.5,
+      0.58,
+      0.72
+    ]
+  },
+  "grade": {
+    "contrast": 1.12,
+    "saturation": 0.9,
+    "split_tone": 0.5
+  },
+  "candle": {
+    "energy": 2.5,
+    "range": 7.5,
+    "attenuation": 1.35,
+    "flicker": 0.25,
+    "fog_energy": 2.2
+  },
+  "wet_floor": {
+    "coverage": 0.1,
+    "darken": 0.25,
+    "roughness": 0.06,
+    "ssr": true,
+    "scale": 0.005,
+    "min_area": 3000
+  },
+  "mist": {
+    "layers": 2,
+    "alpha": 0.14,
+    "color": [
+      0.5,
+      0.58,
+      0.72
+    ],
+    "speed": 0.012,
+    "height": 0.35
+  },
+  "dust": {
+    "amount": 90,
+    "color": [
+      0.55,
+      0.85,
+      0.8
+    ]
+  },
+  "embers": {
+    "per_candle": 6,
+    "color": [
+      0.45,
+      0.95,
+      0.7
+    ]
+  },
+  "vignette": 0.6
+}

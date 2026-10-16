@@ -1,0 +1,11 @@
+{
+  "id": "sanctum",
+  "name": "The Sanctum",
+  "type": "sanctum",
+  "hero_start": [
+    0.0,
+    4.0
+  ],
+  "pillars": [],
+  "waves": []
+}

@@ -1,0 +1,27 @@
+# Godot
+.godot/
+*.translation
+export_presets.cfg
+.mono/
+data_*/
+
+# Python
+__pycache__/
+*.pyc
+
+# Local output
+screenshots/
+*.tmp
+
+# Release builds
+*.exe
+*.zip
+*.pck
+builds/
+export/
+
+# Bot balance output (regenerate with tools/balance/run_batch.py)
+balance/
+
+# Old nested copy of the project left over from the sandbox move
+/drowned-court/

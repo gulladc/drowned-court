@@ -1,0 +1,12 @@
+{
+  "id": "choir_lullaby",
+  "name": "Lullaby of the Deep",
+  "patron": "The Drowned Choir",
+  "boon": "Your hits slow enemies by 35% for 1.5 seconds.",
+  "curse": "Your dash recharges 30% slower.",
+  "sanity_cost": 15,
+  "effects": {
+    "hit_slow": 0.35,
+    "dash_cooldown": 1.3
+  }
+}

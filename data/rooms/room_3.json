@@ -1,0 +1,51 @@
+{
+  "id": "room_3",
+  "name": "The Choir Gallery",
+  "type": "combat",
+  "hero_start": [
+    0.0,
+    4.0
+  ],
+  "pillars": [
+    [
+      -5.0,
+      -3.0
+    ],
+    [
+      5.0,
+      -3.0
+    ],
+    [
+      -5.0,
+      1.0
+    ],
+    [
+      5.0,
+      1.0
+    ],
+    [
+      -2.0,
+      -0.8
+    ],
+    [
+      2.0,
+      -0.8
+    ]
+  ],
+  "waves": [
+    {
+      "cultist": 3,
+      "tentacle_pup": 2
+    },
+    {
+      "drowned_thing": 2,
+      "drowned_cantor": 1
+    },
+    {
+      "cultist": 3,
+      "drowned_thing": 1,
+      "tentacle_pup": 3,
+      "pale_watcher": 1
+    }
+  ]
+}

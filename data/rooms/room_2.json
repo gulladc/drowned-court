@@ -1,0 +1,38 @@
+{
+  "id": "room_2",
+  "name": "The Weeping Nave",
+  "type": "combat",
+  "hero_start": [
+    0.0,
+    4.0
+  ],
+  "pillars": [
+    [
+      -3.0,
+      -1.0
+    ],
+    [
+      3.0,
+      -1.0
+    ],
+    [
+      0.0,
+      -3.6
+    ]
+  ],
+  "waves": [
+    {
+      "drowned_thing": 1
+    },
+    {
+      "cultist": 2,
+      "drowned_thing": 1,
+      "tentacle_pup": 2,
+      "pale_watcher": 1
+    }
+  ],
+  "shrine": [
+    6.0,
+    3.5
+  ]
+}

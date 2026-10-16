@@ -1,0 +1,13 @@
+{
+  "id": "moon_vigil",
+  "name": "Sleepless Vigil",
+  "patron": "The Hollow Moon",
+  "boon": "You move 20% faster and your dash recharges 25% faster.",
+  "curse": "Enemies move 15% faster.",
+  "sanity_cost": 18,
+  "effects": {
+    "move_speed": 1.2,
+    "dash_cooldown": 0.75,
+    "enemy_speed": 1.15
+  }
+}

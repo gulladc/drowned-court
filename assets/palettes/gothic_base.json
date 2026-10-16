@@ -1,0 +1,32 @@
+{
+  "name": "gothic_base",
+  "note": "Phase 0 base palette. Every generated or imported sprite is snapped to this. Per-biome palettes will extend it.",
+  "colors": {
+    "ink": "#0b0a10",
+    "void": "#15131c",
+    "night": "#211d2b",
+    "dusk": "#2e2a3c",
+    "shade": "#433c57",
+    "haze": "#5f5775",
+    "stone_d": "#2b2b36",
+    "stone_m": "#3f3f4e",
+    "stone_l": "#5a5a6e",
+    "stone_h": "#7d7d92",
+    "blood_d": "#3d0a14",
+    "blood_m": "#6b1020",
+    "blood_l": "#9b1b2e",
+    "blood_h": "#d0343f",
+    "abyss_d": "#0f2a2e",
+    "abyss_m": "#1b5159",
+    "abyss_l": "#2f8a85",
+    "abyss_h": "#6fd1b8",
+    "flame_d": "#5c3a12",
+    "flame_m": "#a8691d",
+    "flame_l": "#e8a63a",
+    "flame_h": "#f7dc85",
+    "skin_d": "#6e5f68",
+    "skin_m": "#a3939b",
+    "skin_l": "#d4c6c8",
+    "bone": "#f2eee6"
+  }
+}

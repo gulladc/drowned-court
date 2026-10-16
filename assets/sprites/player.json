@@ -1,0 +1,25 @@
+{
+  "image": "player.png",
+  "frame_w": 48,
+  "frame_h": 64,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "walk": {
+      "row": 1,
+      "frames": 6,
+      "fps": 10,
+      "loop": true
+    },
+    "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 14,
+      "loop": false
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "pale_thirst",
+  "name": "Crimson Thirst",
+  "patron": "The Pale Court",
+  "boon": "You heal for 10% of the damage you deal.",
+  "curse": "Health potions restore half as much.",
+  "sanity_cost": 18,
+  "effects": {
+    "lifesteal": 0.1,
+    "pickup_heal": 0.5
+  }
+}

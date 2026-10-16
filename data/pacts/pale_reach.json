@@ -1,0 +1,13 @@
+{
+  "id": "pale_reach",
+  "name": "Elder's Reach",
+  "patron": "The Pale Court",
+  "boon": "Your swing reaches 25% farther and deals 10% more damage.",
+  "curse": "Your maximum health is reduced by 15%.",
+  "sanity_cost": 15,
+  "effects": {
+    "attack_range": 1.25,
+    "damage": 1.1,
+    "max_health": 0.85
+  }
+}

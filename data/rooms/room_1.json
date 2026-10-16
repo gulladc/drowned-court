@@ -1,0 +1,36 @@
+{
+  "id": "room_1",
+  "name": "The Flooded Antechamber",
+  "type": "combat",
+  "hero_start": [
+    0.0,
+    4.0
+  ],
+  "pillars": [
+    [
+      -6.6,
+      -4.6
+    ],
+    [
+      6.6,
+      -4.6
+    ],
+    [
+      -6.6,
+      2.8
+    ],
+    [
+      6.6,
+      2.8
+    ]
+  ],
+  "waves": [
+    {
+      "cultist": 3
+    },
+    {
+      "cultist": 2,
+      "tentacle_pup": 2
+    }
+  ]
+}

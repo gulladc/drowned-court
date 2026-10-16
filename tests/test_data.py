@@ -1,0 +1,283 @@
+import json
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def load(path):
+    return json.loads(Path(path).read_text())
+
+
+def sheet(name):
+    return load(ROOT / "assets" / "sprites" / f"{name}.json")
+
+
+class DataTests(unittest.TestCase):
+    def test_atmosphere(self):
+        a = load(ROOT / "data" / "atmosphere.json")
+        for section in ("ambient", "moon", "fog", "grade", "candle", "wet_floor", "mist", "dust", "embers"):
+            self.assertIn(section, a)
+        self.assertEqual(len(a["ambient"]["color"]), 3)
+        self.assertGreater(a["candle"]["energy"], 0)
+        self.assertTrue(0.0 <= a["wet_floor"]["coverage"] <= 1.0)
+
+    def test_player(self):
+        p = load(ROOT / "data" / "player.json")
+        for k in ("sheet", "max_health", "move_speed", "radius", "attack", "dash"):
+            self.assertIn(k, p)
+        for k in ("damage", "range", "arc_degrees", "hit_time", "knockback", "lunge"):
+            self.assertIn(k, p["attack"])
+        for k in ("speed", "duration", "cooldown", "invuln"):
+            self.assertIn(k, p["dash"])
+        anims = sheet(p["sheet"])["animations"]
+        for a in ("idle_e", "walk_e", "attack_e"):
+            self.assertIn(a, anims)
+
+    def test_enemies(self):
+        files = sorted((ROOT / "data" / "enemies").glob("*.json"))
+        self.assertTrue(files)
+        for f in files:
+            e = load(f)
+            for k in ("id", "sheet", "hp", "speed", "radius", "attack"):
+                self.assertIn(k, e, f.name)
+            attacks = [e["attack"]] + e.get("extra_attacks", [])
+            for atk in attacks:
+                for k in ("range", "arc_degrees", "hit_time", "duration", "damage", "cooldown"):
+                    self.assertIn(k, atk, f.name)
+                self.assertIn(atk.get("type", "melee"), ("melee", "seals", "dash", "wave", "echoes"), f.name)
+                self.assertLess(atk["hit_time"], atk["duration"], f.name)
+                if "use_range" in atk:
+                    lo, hi = atk["use_range"]
+                    self.assertLess(lo, hi, f.name)
+                if atk.get("type") == "seals":
+                    self.assertGreater(atk["count"], 0, f.name)
+                    self.assertGreater(atk["seal_delay"], 0, f.name)
+            anims = sheet(e["sheet"])["animations"]
+            self.assertTrue((ROOT / "assets" / "sprites" / sheet(e["sheet"])["image"]).exists())
+            if "corpse" in e:
+                self.assertTrue((ROOT / e["corpse"]["texture"].replace("res://", "")).exists(), f.name)
+            for name in e.get("anims", {}).values():
+                if e.get("directional"):
+                    for side in ("e", "s", "n"):
+                        self.assertIn(f"{name}_{side}", anims, f.name)
+                else:
+                    self.assertIn(name, anims, f.name)
+
+    def test_run_rooms_and_pacts(self):
+        run = load(ROOT / "data" / "run.json")
+        enemy_ids = {load(f)["id"] for f in (ROOT / "data" / "enemies").glob("*.json")}
+        for room_id in run["rooms"]:
+            room = load(ROOT / "data" / "rooms" / f"{room_id}.json")
+            self.assertEqual(room["id"], room_id)
+            self.assertIn(room["type"], ("combat", "sanctum", "boss"))
+            self.assertEqual(len(room["hero_start"]), 2)
+            for wave in room["waves"]:
+                for enemy_id, count in wave.items():
+                    self.assertIn(enemy_id, enemy_ids, room_id)
+                    self.assertGreater(count, 0)
+        self.assertEqual(load(ROOT / "data" / "rooms" / f"{run['rooms'][-1]}.json")["type"], "boss")
+        allowed = {"damage", "move_speed", "max_health", "dash_cooldown", "attack_range", "lifesteal",
+                   "pickup_heal", "enemy_speed", "enemy_damage", "drop_chance", "hurt_taken", "sanity_loss",
+                   "crit_chance", "insane_damage", "regen", "kill_heal", "hit_slow"}
+        pacts = [load(f) for f in (ROOT / "data" / "pacts").glob("*.json")]
+        self.assertGreaterEqual(len(pacts), 3)
+        for pact in pacts:
+            for key in ("id", "name", "patron", "boon", "curse", "sanity_cost", "effects"):
+                self.assertIn(key, pact)
+            self.assertTrue(set(pact["effects"]) <= allowed, pact["id"])
+        patrons = {}
+        for pact in pacts:
+            patrons.setdefault(pact["patron"], []).append(pact)
+        self.assertGreaterEqual(len(patrons), 3)
+        for name, group in patrons.items():
+            self.assertGreaterEqual(len(group), 4, name)  # every patron has a real choice of pacts
+        ids = [p["id"] for p in pacts]
+        self.assertEqual(len(ids), len(set(ids)))
+        for pact in pacts:  # a pact is a trade: every one carries a boon and a curse worth reading
+            self.assertGreater(len(pact["effects"]), 1, pact["id"])
+
+    def test_sanity(self):
+        s = load(ROOT / "data" / "sanity.json")
+        self.assertGreater(s["loss_accel"], 0)
+        mins = [st["min"] for st in s["states"]]
+        self.assertEqual(mins, sorted(mins, reverse=True))  # checked top-down, so highest threshold first
+        self.assertEqual(mins[-1], 0)
+        for st in s["states"]:
+            for k in ("id", "label", "min", "damage", "move_speed", "witness_drain", "color", "aura", "flavor"):
+                self.assertIn(k, st)
+            self.assertEqual(len(st["color"]), 3)
+        for k in ("slow_scale", "slow_seconds_first", "slow_seconds", "hold_first", "hold"):
+            self.assertIn(k, s["threshold"])
+        for k in ("fog_density", "fog_color", "saturation", "ambient_color", "vignette", "distortion", "smoothing"):
+            self.assertIn(k, s["presentation"])
+        # the slippery slope must actually slope: a pact costs more the emptier the mind
+        accel = lambda sanity: 1 + s["loss_accel"] * (1 - sanity / 100)  # noqa: E731
+        self.assertLess(accel(100), accel(50))
+        self.assertLess(accel(50), accel(10))
+
+    def test_manor(self):
+        manor = load(ROOT / "data" / "manor.json")
+        pact_ids = {f.stem for f in (ROOT / "data" / "pacts").glob("*.json")}
+        allowed = {"damage", "move_speed", "max_health", "dash_cooldown", "attack_range", "lifesteal", "pickup_heal",
+                   "enemy_speed", "enemy_damage", "drop_chance", "hurt_taken", "sanity_loss", "crit_chance",
+                   "insane_damage", "regen", "kill_heal", "hit_slow", "coin_gain"}
+        ids, unlocked = set(), []
+        for room in manor["rooms"]:
+            self.assertNotIn(room["id"], ids)
+            ids.add(room["id"])
+            self.assertIn(room["kind"], ("shelf", "altar", "tomb"))
+            self.assertIsInstance(room["door_x"], (int, float))
+            costs = [t["cost"] for t in room["tiers"]]
+            self.assertEqual(costs, sorted(costs), room["id"])  # each tier costs at least as much as the last
+            for t in room["tiers"]:
+                for k in ("name", "cost", "perk", "effects", "note"):
+                    self.assertIn(k, t)
+                self.assertTrue(set(t["effects"]) <= allowed, t["name"])
+                for pid in t.get("unlock_pacts", []):
+                    self.assertIn(pid, pact_ids)
+                    unlocked.append(pid)
+        self.assertEqual(len(unlocked), len(set(unlocked)))  # a pact is unlocked once
+        total = sum(t["cost"] for r in manor["rooms"] for t in r["tiers"])
+        self.assertGreaterEqual(total, 3500)  # pacing: ~140 coin per winning run, so 25+ runs for what is built
+        xs = sorted(r["door_x"] for r in manor["rooms"])
+        for a, b in zip(xs, xs[1:]):
+            self.assertGreaterEqual(b - a, 3.5)  # doors in the hall must not overlap
+        start = pact_ids - set(unlocked)
+        self.assertGreaterEqual(len(start), 6)  # enough to fill a Sanctum offer of three with some choice
+        patrons = {}
+        for pid in start:
+            patron = load(ROOT / "data" / "pacts" / f"{pid}.json")["patron"]
+            patrons[patron] = patrons.get(patron, 0) + 1
+        self.assertGreaterEqual(len(patrons), 3)  # every patron is there from the first run
+        for f in (ROOT / "data" / "enemies").glob("*.json"):
+            coin = load(f).get("coin")
+            if coin is not None:
+                self.assertEqual(len(coin), 2)
+                self.assertLessEqual(coin[0], coin[1])
+
+    def test_witness_and_shrines(self):
+        w = load(ROOT / "data" / "enemies" / "pale_watcher.json")
+        for k in ("trigger", "range", "charge", "burst", "cooldown"):
+            self.assertIn(k, w["gaze"])
+        player = load(ROOT / "data" / "player.json")
+        self.assertIn(w["gaze"].get("mode", "beam"), ("beam", "projectile", "lane"))
+        if w["gaze"].get("mode") == "projectile":
+            for k in ("speed", "radius", "lifetime", "lock"):
+                self.assertIn(k, w["gaze"])
+            # the orb must be dodgeable: slower than a dash, and the charge must leave time to react
+            self.assertLess(w["gaze"]["speed"], player["dash"]["speed"])
+            self.assertGreaterEqual(w["gaze"]["charge"], 1.0)
+            # homing must stay slight: it can curve, but never out-turn a sidestep for the whole flight
+            self.assertLessEqual(w["gaze"].get("turn", 0.0), 2.0)
+            self.assertLess(w["gaze"].get("home_time", 0.0), w["gaze"]["lifetime"])
+        boss = load(ROOT / "data" / "enemies" / "drowned_matriarch.json")
+        self.assertEqual(boss["gaze"]["trigger"], "phase")
+        g = boss["gaze"]
+        self.assertEqual(g.get("mode"), "lane")  # the boss stare must be dodgeable, not a hitscan tax
+        for k in ("lock", "width_min", "width_max"):
+            self.assertIn(k, g)
+        self.assertGreaterEqual(g["charge"] * (1 - g["lock"]), 0.6)  # time between the lane locking and landing
+        self.assertGreaterEqual(g["width_max"], g["width_min"])
+        self.assertLessEqual(g["width_max"], 2.4)  # a lane the hero can step out of
+        self.assertTrue(boss["phases"])  # a phase-triggered stare needs phases to fire on
+        # pacts must be worth thinking about: every cost at least 15 base
+        for f in (ROOT / "data" / "pacts").glob("*.json"):
+            self.assertGreaterEqual(load(f)["sanity_cost"], 15, f.name)
+        self.assertNotIn("sanity_on_kill", w)  # killing a Witness must not refill sanity
+        self.assertGreater(w["sanity_on_hit"], 0)  # its melee hurts the mind too
+        # no state may multiply Witness drain: the accelerating loss already does that (see docs/SANITY.md)
+        for st in load(ROOT / "data" / "sanity.json")["states"]:
+            self.assertEqual(st["witness_drain"], 1.0)
+        run = load(ROOT / "data" / "run.json")
+        shrines = 0
+        witnesses = 0
+        for room_id in run["rooms"]:
+            room = load(ROOT / "data" / "rooms" / f"{room_id}.json")
+            if "shrine" in room:
+                shrines += 1
+                self.assertEqual(len(room["shrine"]), 2)
+                self.assertLessEqual(abs(room["shrine"][0]), 6.5)  # inside the 16 x 12 room, clear of the walls
+                self.assertLessEqual(abs(room["shrine"][1]), 4.5)
+            witnesses += sum(wave.get("pale_watcher", 0) for wave in room["waves"])
+        self.assertGreaterEqual(shrines, 1)
+        self.assertGreaterEqual(witnesses, 1)
+
+    def test_cantor(self):
+        c = load(ROOT / "data" / "enemies" / "drowned_cantor.json")
+        ch = c["channel"]
+        for k in ("range", "windup", "interval", "pulses", "interrupt_damage", "silence"):
+            self.assertIn(k, ch)
+        self.assertEqual(ch["pulses"], sorted(ch["pulses"]))  # ramps up, never down
+        self.assertLess(ch["pulses"][0], ch["pulses"][-1])
+        self.assertNotIn("sanity_on_kill", c)
+        self.assertGreater(c["sanity_on_hit"], 0)
+        # a few player hits must be able to interrupt it, and it must be killable before the song gets ugly
+        player = load(ROOT / "data" / "player.json")
+        hit = player["attack"]["damage"]
+        self.assertLessEqual(ch["interrupt_damage"], hit * 3)
+        self.assertLessEqual(c["hp"] / hit, 6)
+
+    def test_boss_data(self):
+        boss = load(ROOT / "data" / "enemies" / "drowned_matriarch.json")
+        self.assertTrue(boss["boss"])
+        for atk in [boss["attack"]] + boss["extra_attacks"]:
+            for k in ("range", "arc_degrees", "hit_time", "duration", "damage", "cooldown"):
+                self.assertIn(k, atk)
+            self.assertLess(atk["hit_time"], atk["duration"])
+
+    def test_enemy_behavior_tuning(self):
+        player = load(ROOT / "data" / "player.json")
+        thing = load(ROOT / "data" / "enemies" / "drowned_thing.json")
+        # the hero must not be able to hit a Drowned Thing from outside its own swing's reach
+        hero_r = player["radius"]
+        hero_reach = player["attack"]["range"] + thing["radius"]
+        self.assertGreater(thing["attack"]["range"] + hero_r, hero_reach)
+        self.assertGreaterEqual(thing["knockback_resist"], 0.5)
+        pup = load(ROOT / "data" / "enemies" / "tentacle_pup.json")
+        self.assertGreaterEqual(pup["rush"]["recover_min"], 1.0)
+        self.assertLessEqual(pup["rush"]["recover_max"], 2.0)
+        cultist = load(ROOT / "data" / "enemies" / "cultist.json")
+        self.assertLess(cultist["speed"], player["move_speed"])
+        self.assertLess(cultist["speed"], pup["speed"])
+        self.assertLessEqual(cultist["engage"]["slots"], 2)
+
+    def test_final_stand(self):
+        fs = load(ROOT / "data" / "sanity.json")["final_stand"]
+        for k in ("enemy", "intro", "restore", "hero_min_health", "hero_damage_mult", "spawn_distance", "scar"):
+            self.assertIn(k, fs)
+        self.assertTrue(0 < fs["restore"] <= 40)  # a small refill, not a reset
+        self.assertIn("sanity_loss", fs["scar"])
+        self.assertGreater(fs["scar"]["sanity_loss"], 1.0)  # the scar must hurt
+        hollow = load(ROOT / "data" / "enemies" / f"{fs['enemy']}.json")
+        player = load(ROOT / "data" / "player.json")
+        self.assertTrue(hollow["boss"])
+        self.assertLess(hollow["tint"][3], 1.0)  # translucent
+        self.assertGreater(hollow["scale"], 1.0)  # larger than the hero
+        self.assertGreaterEqual(hollow["hp"], 200)
+        self.assertEqual(hollow["sheet"], player["sheet"])  # it wears the hero's own art
+        for name in hollow["anims"].values():
+            for side in ("e", "s", "n"):
+                self.assertIn(f"{name}_{side}", sheet(hollow["sheet"])["animations"])
+
+    def test_hollow_moves(self):
+        hollow = load(ROOT / "data" / "enemies" / "hollow_self.json")
+        atks = [hollow["attack"]] + hollow["extra_attacks"]
+        by_type = {}
+        for a in atks:
+            by_type.setdefault(a.get("type", "melee"), []).append(a)
+        for kind in ("dash", "wave", "echoes"):
+            self.assertIn(kind, by_type)
+        for a in by_type["dash"]:
+            self.assertGreaterEqual(a["hit_time"], 0.6)  # a readable wind-up
+            self.assertLess(a["lock"], 1.0)
+        for a in by_type["wave"]:
+            self.assertLess(a["speed"], 22.0)  # slower than the hero's dash, so it can be dodged
+        for a in by_type["echoes"]:
+            self.assertGreaterEqual(a["echo_delay"], 0.8)
+        self.assertIn("afterimage", hollow)
+        self.assertLess(hollow["tint"][0] + hollow["tint"][1], hollow["tint"][2])  # violet-dominant
+
+
+if __name__ == "__main__":
+    unittest.main()
