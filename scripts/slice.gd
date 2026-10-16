@@ -17,6 +17,7 @@ const CoinDrops := preload("res://scripts/coin_drops.gd")
 const PlayerActor := preload("res://scripts/player.gd")
 const EnemyActor := preload("res://scripts/enemy.gd")
 const AbilitiesScript := preload("res://scripts/abilities.gd")
+const HudScript := preload("res://scripts/hud.gd")
 
 const PILLAR_RADIUS := 0.55
 const POTION_SIZE_M := 0.65
@@ -47,6 +48,7 @@ var coin_drops: Node3D
 var sanity: SanityRules  # the director owns it; this is a shortcut
 var director: Node3D
 var abilities: AbilitiesScript  # the two equipped abilities and the Blood that pays for them
+var hud: HudScript  # globes, sanity bar, ability boxes (see hud.gd)
 var mods := {
 	"damage": 1.0, "move_speed": 1.0, "max_health": 1.0, "dash_cooldown": 1.0, "attack_range": 1.0,
 	"lifesteal": 0.0, "pickup_heal": 1.0, "enemy_speed": 1.0, "enemy_damage": 1.0, "drop_chance": 1.0,
@@ -72,7 +74,6 @@ var _door_glow: MeshInstance3D
 var _door_light: OmniLight3D
 var _door_open := false
 var _altar: Node3D
-var _sanity_fill: ColorRect
 var _pact_label: Label
 var _boss_root: Control
 var _boss_fill: ColorRect
@@ -82,13 +83,9 @@ var _wave_timer := 0.0
 var _shake := 0.0
 var _hitstop_depth := 0
 var _hero_dead := false
-var _hp_fill: ColorRect
-var _hp_label: Label
-var _dash_fill: ColorRect
 var _wave_label: Label
 var _message: Label
 var _hurt_flash: ColorRect
-var _sanity_label: Label
 var _coin_label: Label
 var _settled := false
 var _base_time_scale := 1.0
@@ -546,6 +543,7 @@ func _apply_meta() -> void:
 		_apply_effects(fx)
 	apply_mods()
 	hero.health = hero.max_health
+	refresh_hp()
 
 
 ## A lasting penalty for the rest of the run (the final stand's scar): its mods multiply in like a pact's curse.
@@ -691,7 +689,7 @@ func _tick(delta: float) -> void:
 		return
 	director.update_active(delta)
 	abilities.tick(delta)
-	if float(mods["regen"]) > 0.0:
+	if float(mods["regen"]) > 0.0 and not enemies.is_empty():  # no healing up for free once the room is clear
 		hero.heal(float(mods["regen"]) * delta)
 	if director.final_stand.active:
 		return  # the Hollow Self fight owns the room: no waves, no door
@@ -724,7 +722,7 @@ func refresh_hp() -> void:
 
 ## Shows a false health bar fill (a hallucination); `fraction` is 0..1.
 func set_hp_fill_fraction(fraction: float) -> void:
-	_hp_fill.size.x = 256.0 * clampf(fraction, 0.0, 1.0)
+	hud.set_health_fill(fraction)
 
 
 func _update_shake(delta: float) -> void:
@@ -788,54 +786,17 @@ func _build_hud() -> void:
 	_hurt_flash.color = Color(0.8, 0.0, 0.0, 0.0)
 	layer.add_child(_hurt_flash)
 
-	var hp_bg := ColorRect.new()
-	hp_bg.position = Vector2(12.0, 12.0)
-	hp_bg.size = Vector2(260.0, 18.0)
-	hp_bg.color = Color(0.0, 0.0, 0.0, 0.65)
-	layer.add_child(hp_bg)
-	_hp_fill = ColorRect.new()
-	_hp_fill.position = Vector2(2.0, 2.0)
-	_hp_fill.size = Vector2(256.0, 14.0)
-	_hp_fill.color = Color(0.7, 0.1, 0.18)
-	hp_bg.add_child(_hp_fill)
-	_hp_label = Label.new()
-	_hp_label.position = Vector2(8.0, -3.0)
-	_hp_label.add_theme_font_size_override("font_size", 13)
-	hp_bg.add_child(_hp_label)
+	hud = HudScript.new()
+	layer.add_child(hud)
+	hud.setup(abilities)
 
-	var dash_bg := ColorRect.new()
-	dash_bg.position = Vector2(12.0, 34.0)
-	dash_bg.size = Vector2(120.0, 6.0)
-	dash_bg.color = Color(0.0, 0.0, 0.0, 0.65)
-	layer.add_child(dash_bg)
-	_dash_fill = ColorRect.new()
-	_dash_fill.position = Vector2(1.0, 1.0)
-	_dash_fill.size = Vector2(118.0, 4.0)
-	_dash_fill.color = Color(0.45, 0.65, 1.0)
-	dash_bg.add_child(_dash_fill)
-	var sanity_bg := ColorRect.new()
-	sanity_bg.position = Vector2(12.0, 44.0)
-	sanity_bg.size = Vector2(120.0, 6.0)
-	sanity_bg.color = Color(0.0, 0.0, 0.0, 0.65)
-	layer.add_child(sanity_bg)
-	_sanity_fill = ColorRect.new()
-	_sanity_fill.position = Vector2(1.0, 1.0)
-	_sanity_fill.size = Vector2(118.0, 4.0)
-	_sanity_fill.color = Color(0.65, 0.35, 0.85)
-	sanity_bg.add_child(_sanity_fill)
-	_sanity_label = Label.new()
-	_sanity_label.position = Vector2(138.0, 36.0)
-	_sanity_label.add_theme_font_size_override("font_size", 13)
-	layer.add_child(_sanity_label)
-	abilities.build_hud(layer, Vector2(12.0, 54.0))
-	help_label.position = Vector2(12.0, 92.0)
-
+	# Top left: what this run has bargained away, then the controls.
 	_pact_label = Label.new()
-	_pact_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_pact_label.position = Vector2(12.0, -34.0)
+	_pact_label.position = Vector2(12.0, 10.0)
 	_pact_label.add_theme_font_size_override("font_size", 14)
 	_pact_label.modulate = Color(1.0, 1.0, 1.0, 0.75)
 	layer.add_child(_pact_label)
+	help_label.position = Vector2(12.0, 32.0)
 
 	_boss_root = Control.new()
 	_boss_root.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -888,19 +849,16 @@ func _build_hud() -> void:
 
 
 func _on_health_changed(current: float, maximum: float) -> void:
-	_hp_fill.size.x = 256.0 * current / maximum
-	_hp_label.text = "%d / %d" % [int(current), int(maximum)]
+	if hud != null:
+		hud.set_health(current, maximum)
 
 
 func _update_hud() -> void:
-	var frac: float = 1.0 - hero.dash_cooldown / maxf(hero.dash_cooldown_max, 0.01)
-	_dash_fill.size.x = 118.0 * clampf(frac, 0.0, 1.0)
-	_sanity_fill.size.x = 118.0 * sanity.fraction()
-	_sanity_fill.color = director.state_color(sanity.state)
-	_sanity_label.text = "%s  %d" % [str(sanity.state["label"]), int(sanity.value)]
-	abilities.update_hud()
+	var dash: float = 1.0 - hero.dash_cooldown / maxf(hero.dash_cooldown_max, 0.01)
+	var sanity_text := "%s  %d" % [str(sanity.state["label"]), int(sanity.value)]
+	hud.refresh(sanity.fraction(), sanity_text, director.state_color(sanity.state), dash)
 	if director.lie_left > 0.0:
-		_hp_label.text = director.lie_text
+		hud.set_health_text(director.lie_text)
 	_coin_label.text = "Coin %d" % purse.carried
 	var kind := str(_room["type"])
 	if kind == "sanctum":

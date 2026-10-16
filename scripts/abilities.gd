@@ -1,6 +1,6 @@
 extends Node
-## The hero's two equipped abilities and the Blood that pays for them: cooldowns, spending, firing, the hits they
-## land, and their HUD (Blood bar and one box per slot). The run (slice.gd) feeds it hits, kills and ticks.
+## The hero's two equipped abilities and the Blood that pays for them: cooldowns, spending, firing and the hits they
+## land (hud.gd draws them). The run (slice.gd) feeds it hits, kills and ticks.
 ## Definitions and the starting loadout live in data/abilities.json (see docs/ABILITIES.md).
 
 signal used(ability_id: String)
@@ -20,10 +20,6 @@ var defs: Dictionary = {}  # ability id -> definition
 var loadout: Array[String] = []  # ability id per slot (slot 0 = ability_1, slot 1 = ability_2)
 var cooldowns: Array[float] = []
 var _world: Node3D
-var _blood_fill: ColorRect
-var _blood_label: Label
-var _slot_fills: Array[ColorRect] = []
-var _slot_labels: Array[Label] = []
 
 
 func setup(world: Node3D, data: Dictionary) -> void:
@@ -157,58 +153,3 @@ func _spawn_ring(origin: Vector3, radius: float) -> void:
 	tween.tween_method(func(a: float) -> void: mat.set_shader_parameter("edge_alpha", a), 1.0, 0.0, 0.35)
 	tween.tween_method(func(f: float) -> void: mat.set_shader_parameter("fill_strength", f), 0.6, 0.0, 0.35)
 	tween.chain().tween_callback(root.queue_free)
-
-
-# ------------------------------------------------------------------- HUD ---
-## A Blood bar at `at` (same size as the dash and sanity bars) and, under it, one box per equipped ability showing
-## its name and cost, refilling over its cooldown.
-func build_hud(layer: CanvasLayer, at: Vector2) -> void:
-	var blood_bg := ColorRect.new()
-	blood_bg.position = at
-	blood_bg.size = Vector2(120.0, 6.0)
-	blood_bg.color = Color(0.0, 0.0, 0.0, 0.65)
-	layer.add_child(blood_bg)
-	_blood_fill = ColorRect.new()
-	_blood_fill.position = Vector2(1.0, 1.0)
-	_blood_fill.size = Vector2(0.0, 4.0)
-	_blood_fill.color = BLOOD_COLOR
-	blood_bg.add_child(_blood_fill)
-	_blood_label = Label.new()
-	_blood_label.position = at + Vector2(126.0, -4.0)
-	_blood_label.add_theme_font_size_override("font_size", 13)
-	layer.add_child(_blood_label)
-	for slot in loadout.size():
-		var slot_bg := ColorRect.new()
-		slot_bg.position = at + Vector2(130.0 * slot, 14.0)
-		slot_bg.size = Vector2(124.0, 18.0)
-		slot_bg.color = Color(0.0, 0.0, 0.0, 0.65)
-		layer.add_child(slot_bg)
-		var fill := ColorRect.new()
-		fill.position = Vector2(2.0, 2.0)
-		fill.size = Vector2(120.0, 14.0)
-		slot_bg.add_child(fill)
-		_slot_fills.append(fill)
-		var label := Label.new()
-		label.position = Vector2(6.0, -1.0)
-		label.add_theme_font_size_override("font_size", 12)
-		label.text = "%s  %d" % [str(slot_def(slot)["name"]), int(slot_def(slot)["cost"])]
-		slot_bg.add_child(label)
-		_slot_labels.append(label)
-
-
-func update_hud() -> void:
-	if _blood_fill == null:
-		return
-	_blood_fill.size.x = 118.0 * blood.fraction()
-	_blood_label.text = "Blood  %d" % int(blood.value)
-	for slot in _slot_fills.size():
-		var charge := ready_fraction(slot)
-		var usable := can_use(slot)
-		_slot_fills[slot].size.x = 120.0 * charge
-		if usable:
-			_slot_fills[slot].color = Color(0.55, 0.06, 0.1)
-		elif charge >= 1.0:
-			_slot_fills[slot].color = Color(0.25, 0.08, 0.1)  # off cooldown, not enough Blood
-		else:
-			_slot_fills[slot].color = Color(0.22, 0.22, 0.26)
-		_slot_labels[slot].modulate.a = 1.0 if usable else 0.55

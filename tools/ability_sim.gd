@@ -90,6 +90,22 @@ func _run() -> void:
 		absf(start_hp - victim.hp - expected) < 1.0)
 	_check("the infection wears off", is_zero_approx(victim.plague_left))
 
+	# Piercing and range: two enemies in a line are both infected, one past the range is not.
+	_clear(slice)
+	hero.global_position = Vector3(-6.0, 0.0, 0.0)
+	blood.value = 100.0
+	ab.cooldowns[0] = 0.0
+	var first: Node3D = slice.spawn_enemy_at("cultist", Vector3(-3.0, 0.0, 0.0))
+	var second: Node3D = slice.spawn_enemy_at("cultist", Vector3(-0.5, 0.0, 0.0))
+	var beyond: Node3D = slice.spawn_enemy_at("cultist", Vector3(3.5, 0.0, 0.0))  # 9.5 m out; the clot flies 7
+	for e in [first, second, beyond]:
+		e.set_process(false)  # hold still (this also pauses their plague clocks)
+	slice.use_ability(0, Vector2.RIGHT)
+	await create_timer(1.2).timeout
+	_check("the clot pierces: both enemies in its path are infected", first.plague_left > 0.0 and second.plague_left > 0.0)
+	_check("it stops at its range", is_zero_approx(beyond.plague_left))
+	_clear(slice)
+
 	var cultist: Node3D = slice.spawn_enemy_at("cultist", Vector3(-4.0, 0.0, 3.0))
 	cultist.state = EnemyActor.State.ATTACK
 	ab.on_plague_tick(cultist, 1.0)
@@ -98,6 +114,7 @@ func _run() -> void:
 	_check("(a normal hit still does, on an interruptible enemy)", cultist.state != EnemyActor.State.ATTACK)
 
 	blood.value = 100.0
+	ab.cooldowns[0] = 0.0
 	slice.use_ability(0, Vector2.LEFT)
 	await process_frame
 	var shots := get_nodes_in_group(&"hero_shots").size()

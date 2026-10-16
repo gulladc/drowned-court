@@ -1,6 +1,7 @@
 extends Node3D
-## Blood Plague's clot: flies straight along the hero's aim, strikes the first enemy it touches for a little damage
-## and infects it (damage over time, see enemy.gd apply_plague). Pops on pillars, walls and at the end of its range.
+## Blood Plague's clot: flies straight along the hero's aim and pierces, striking every enemy it passes through once
+## for a little damage and infecting it (damage over time, see enemy.gd apply_plague). Pops on pillars, walls and at
+## the end of its (short) range.
 ## Tuning: data/abilities.json ("blood_plague").
 
 const EnemyActor := preload("res://scripts/enemy.gd")
@@ -16,6 +17,7 @@ var _speed := 11.0
 var _radius := 0.45
 var _life := 1.0
 var _dps := 0.0  # snapshot of the damage per second at cast, so a sanity change mid-flight does not alter it
+var _struck: Array[Node3D] = []  # enemies this clot already passed through
 var _dead := false
 var _t := 0.0
 var _quad: MeshInstance3D
@@ -73,16 +75,15 @@ func _process(delta: float) -> void:
 		if Vector2(global_position.x - p.x, global_position.z - p.z).length() < _world.PILLAR_RADIUS + _radius * 0.5:
 			_pop()
 			return
-	for e: Node3D in _world.enemies:
-		if e.state == EnemyActor.State.DEAD:
+	for e: Node3D in _world.enemies.duplicate():  # a strike can kill, which removes the enemy from the list
+		if e.state == EnemyActor.State.DEAD or _struck.has(e):
 			continue
 		var d := e.global_position - global_position
 		if Vector2(d.x, d.z).length() < _radius + float(e.radius):
-			_abilities.strike(e,float(_def["impact_damage"]), Vector2(_dir.x, _dir.z), 1.5)
+			_struck.append(e)
+			_abilities.strike(e, float(_def["impact_damage"]), Vector2(_dir.x, _dir.z), 1.5)
 			if e.state != EnemyActor.State.DEAD:
 				e.apply_plague(_dps, float(_def["dot_seconds"]))
-			_pop()
-			return
 
 
 func _pop() -> void:

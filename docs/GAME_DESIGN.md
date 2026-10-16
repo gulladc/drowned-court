@@ -53,7 +53,7 @@ chosen before a run; the pool grows through the Training Yard (see section 7).
 | Ability | Status | Effect |
 |---|---|---|
 | Wave of Blood | starter, built | Circular burst that damages everything in a small radius around you. The "surrounded" answer. |
-| Blood Plague | starter, built | Medium-size, medium-range projectile that deals damage over time. The only ranged tool; infect a Witness, then break line of sight. |
+| Blood Plague | starter, built | Medium-size, short-range projectile that pierces, infecting every enemy in its path with damage over time. The only ranged tool; infect a Witness, then break line of sight. |
 | Feral Thirst | Training Yard | Timed buff (not a toggle): basic attacks leech health for a few seconds. No healing cap; the timer and attack speed bound it. Leech counts once per swing (strongest hit), not per enemy, so packs do not multiply it (decided; revisit if it feels weak). |
 | Blood Price | Training Yard | Pay health instead of Blood for a heavy, slow strike. |
 | Hemorrhage | Training Yard | Detonate every Blood Plague infection at once. |
@@ -174,6 +174,9 @@ Cut order if scope gets tight: Servants, then extra depths, then extra patrons.
 
 - Combat feel (Phase 1 playtest): mouse/stick aim with four-direction art; dash is a vampire-to-bat-swarm morph (~4.8 m, brief invulnerability, cancels attacks); heavy enemies telegraph with a long wind-up, light enemies with a short one; the hero's swing arc is a thin hidden-at-rest indicator.
 - Enemy telegraphs: Drowned Thing = rune seal on the floor; cultist = pale-blue cone that fills over the wind-up plus a lantern flare. Enemies leave a corpse pile that lingers 6-8 s.
+- HUD (Oct 2026, first pass): Diablo-style globes in the bottom corners, health left and Blood right; between them along
+  the bottom, the sanity bar, the two ability boxes and the dash meter. Pacts and scars sit top left. Built in
+  `scripts/hud.gd`; placeholder look, a later art pass will replace it.
 - Art rule: sprite sheets stay on locked palettes (extended per enemy family); unlit VFX art may keep its own colors.
 
 - Phase 2: hand-built set-encounter rooms; pacts have real boons and curses with sanity cost shown but not yet active; death restarts the whole run; the user designs the boss. Boss (Drowned Matriarch) fights with distance-based attacks: close-range melee (cone cleave, 360 degree thrash) and rune seals scattered across the room that detonate after a delay, so both hugging her and kiting her are punished.

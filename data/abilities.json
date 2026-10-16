@@ -2,8 +2,8 @@
 	"blood": {
 		"max": 100,
 		"start": 0,
-		"per_hit": 5,
-		"per_kill": 8,
+		"per_hit": 3,
+		"per_kill": 5,
 		"decay_delay": 4.0,
 		"decay_per_second": 6.0
 	},
@@ -12,12 +12,12 @@
 		{
 			"id": "blood_plague",
 			"name": "Blood Plague",
-			"description": "Hurl a clot of sick blood. The first enemy it strikes rots for a few seconds.",
+			"description": "Hurl a clot of sick blood a short way. It passes through every enemy in its path, and each one rots for a few seconds.",
 			"kind": "projectile",
 			"cost": 25,
 			"cooldown": 2.5,
 			"speed": 11.0,
-			"range": 10.0,
+			"range": 7.0,
 			"size": 0.45,
 			"impact_damage": 5,
 			"dot_dps": 7,

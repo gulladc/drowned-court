@@ -38,9 +38,12 @@ func _run() -> void:
 	await process_frame
 	for e in slice.enemies:
 		e.set_process(false)
-	slice.abilities.blood.value = 100.0
+	slice.abilities.blood.value = 55.0  # part-full globes show the liquid line
+	slice.hero.health = 62.0
+	slice.refresh_hp()
 	await create_timer(0.3).timeout
 	await _shot("hud")
+	slice.abilities.blood.value = 100.0
 
 	slice.use_ability(0, Vector2.RIGHT)  # Blood Plague toward the Drowned Thing
 	await create_timer(0.15).timeout

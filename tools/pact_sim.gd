@@ -12,19 +12,28 @@ func _pact(slice: Node3D, id: String) -> void:
 
 
 func _run() -> void:
+	Engine.set_meta(&"meta_tiers", {"library": 3})  # every pact unlocked, so the Library's locked ones can be tested
 	var slice: Node3D = (load("res://scenes/slice.tscn") as PackedScene).instantiate()
 	root.add_child(slice)
 	await create_timer(0.5).timeout
+	Engine.remove_meta(&"meta_tiers")
 	slice._wave_timer = 9999.0
 	for e in slice.enemies:
 		e.queue_free()
 	slice.enemies.clear()
 	slice.director.final_stand.used = true  # keep the sim away from the final stand
-	# Hymn: regen
+	# Hymn: regen, only while enemies remain
 	_pact(slice, "choir_hymn")
 	slice.hero.health = 50.0
 	await create_timer(2.0).timeout
-	print("regen: hp 50 -> ", snappedf(slice.hero.health, 0.1), " (expect ~52.4)")
+	print("regen, room clear: hp 50 -> ", snappedf(slice.hero.health, 0.1), " (expect 50: no healing once the room is clear)")
+	var far: Node3D = slice.spawn_enemy_at("drowned_thing", Vector3(-8.0, 0.0, 4.0))
+	far.set_process(false)
+	await create_timer(2.0).timeout
+	print("regen, enemy alive: hp 50 -> ", snappedf(slice.hero.health, 0.1), " (expect ~52.4)")
+	far.queue_free()
+	slice.enemies.erase(far)
+	slice.hero.health = 50.0
 	# Lullaby: slow + Third Eye: crits (force 100%)
 	_pact(slice, "choir_lullaby")
 	slice.mods["crit_chance"] = 1.0
