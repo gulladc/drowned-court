@@ -49,12 +49,17 @@ func _run() -> void:
 	thing.take_damage(9999.0, Vector2.RIGHT, 0.0)
 	_check("a kill gives per_kill Blood", is_equal_approx(blood.value - before, float(cfg["blood"]["per_kill"])))
 	await create_timer(0.5).timeout
+	var bcfg: Dictionary = cfg["blood"]
 	blood.value = 50.0
 	blood.on_hurt()
-	await create_timer(float(cfg["blood"]["decay_delay"]) * 0.5).timeout
-	_check("Blood holds during combat", is_equal_approx(blood.value, 50.0))
-	await create_timer(float(cfg["blood"]["decay_delay"]) * 0.5 + 1.0).timeout
-	_check("Blood drains out of combat", blood.value < 50.0 and blood.value > 30.0)
+	await create_timer(1.0).timeout  # still in combat (decay_delay is longer)
+	var slow := 50.0 - float(bcfg["drain_per_second"])
+	_check("Blood drains slowly in combat (%.1f, expect ~%.1f)" % [blood.value, slow], absf(blood.value - slow) < 0.5)
+	blood.value = 50.0
+	blood.on_hurt()
+	await create_timer(float(bcfg["decay_delay"]) + 1.0).timeout
+	var fast := 50.0 - float(bcfg["drain_per_second"]) * float(bcfg["decay_delay"]) - float(bcfg["decay_per_second"])
+	_check("and fast out of combat (%.1f, expect ~%.1f)" % [blood.value, fast], absf(blood.value - fast) < 1.0)
 
 	# --- Wave of Blood (slot 1) -------------------------------------------------------------------------------------
 	_clear(slice)
@@ -71,7 +76,7 @@ func _run() -> void:
 	_check("it costs its Blood", is_equal_approx(blood.value, 100.0 - float(wave["cost"])))
 	_check("it cannot fire again while cooling down", not slice.use_ability(1, Vector2.RIGHT))
 	await create_timer(float(wave["cooldown"]) + 0.2).timeout
-	_check("it is ready again after its cooldown", ab.can_use(1))
+	_check("its cooldown runs out", ab.ready_fraction(1) >= 1.0)  # Blood drained meanwhile, so not can_use
 
 	# --- Blood Plague (slot 0) ----------------------------------------------------------------------------------
 	_clear(slice)

@@ -4,8 +4,9 @@
 		"start": 0,
 		"per_hit": 3,
 		"per_kill": 5,
-		"decay_delay": 4.0,
-		"decay_per_second": 6.0
+		"drain_per_second": 3.0,
+		"decay_delay": 2.0,
+		"decay_per_second": 12.0
 	},
 	"loadout": ["blood_plague", "wave_of_blood"],
 	"abilities": [

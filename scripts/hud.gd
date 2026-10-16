@@ -1,9 +1,10 @@
 extends Control
-## The run's HUD, along the bottom of the screen: the health globe (left), the Blood globe (right), and between them
-## the sanity bar, the two ability boxes and the dash meter. slice.gd builds it and feeds it every frame; a
-## hallucination can make the health globe lie (set_health_fill / set_health_text).
+## The run's HUD, one cluster at the bottom centre of the screen: the health globe (left), the Blood globe
+## (right), and between them the sanity bar, the two ability boxes and the dash meter. slice.gd builds it and feeds
+## it every frame; a hallucination can make the health globe lie (set_health_fill / set_health_text).
 
 const GLOBE := 112.0
+const GLOBE_GAP := 14.0  # between a globe and the bars in the middle
 const MARGIN := 16.0
 const CENTER_W := 340.0
 const SLOT_W := 166.0
@@ -28,15 +29,16 @@ func setup(abilities: Node) -> void:
 	_abilities = abilities
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)  # anchors alone leave it 0x0, pinning everything off screen
 	mouse_filter = MOUSE_FILTER_IGNORE
-	var hp := _globe(Vector2(0.0, 1.0), Vector2(MARGIN, -MARGIN - GLOBE), HEALTH_COLOR, "Health")
+	# Everything sits in one cluster at the bottom centre, so one glance reads it all: the health globe, then (from the
+	# top down) the sanity readout and bar, the ability boxes and the dash meter, then the Blood globe.
+	var bottom := Vector2(0.5, 1.0)
+	var hp := _globe(bottom, Vector2(-CENTER_W / 2.0 - GLOBE_GAP - GLOBE, -MARGIN - GLOBE), HEALTH_COLOR, "Health")
 	_hp_mat = hp.material as ShaderMaterial
 	_hp_label = hp.get_child(0) as Label
-	var blood := _globe(Vector2(1.0, 1.0), Vector2(-MARGIN - GLOBE, -MARGIN - GLOBE), BLOOD_COLOR, "Blood")
+	var blood := _globe(bottom, Vector2(CENTER_W / 2.0 + GLOBE_GAP, -MARGIN - GLOBE), BLOOD_COLOR, "Blood")
 	_blood_mat = blood.material as ShaderMaterial
 	_blood_label = blood.get_child(0) as Label
 
-	# Bottom centre, from the top down: sanity readout, sanity bar, ability boxes, dash meter.
-	var bottom := Vector2(0.5, 1.0)
 	_sanity_label = _label(13, HORIZONTAL_ALIGNMENT_CENTER)
 	_place(_sanity_label, bottom, Vector2(-CENTER_W / 2.0, -MARGIN - 98.0), Vector2(CENTER_W, 20.0))
 	_sanity_fill = _bar(bottom, Vector2(-CENTER_W / 2.0, -MARGIN - 76.0), Vector2(CENTER_W, 12.0))

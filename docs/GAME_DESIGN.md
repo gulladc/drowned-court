@@ -45,7 +45,8 @@ Real-time, top-down-ish action combat. Mouse and keyboard first, controller late
 - **Basic attack:** Fast melee with a short combo (claws or a blade). Aimed at the cursor.
 - **Dash:** Short invulnerable dash with a cooldown.
 - **Two active abilities:** Cost Blood. Unlockable and swappable at the start of a run.
-- **Blood:** Ability resource. Gained by hitting and killing enemies, decays slowly out of combat.
+- **Blood:** Ability resource. Gained by hitting and killing enemies. Drains slowly all the time and fast out of combat
+  (decided Oct 2026: abilities are strong, so Blood must not pile up; see `docs/ABILITIES.md`).
 
 **Abilities (decided Oct 2026; Blood and the starters built in 0.6.0, see `docs/ABILITIES.md`).** Two equipped at a time,
 chosen before a run; the pool grows through the Training Yard (see section 7).
@@ -174,8 +175,8 @@ Cut order if scope gets tight: Servants, then extra depths, then extra patrons.
 
 - Combat feel (Phase 1 playtest): mouse/stick aim with four-direction art; dash is a vampire-to-bat-swarm morph (~4.8 m, brief invulnerability, cancels attacks); heavy enemies telegraph with a long wind-up, light enemies with a short one; the hero's swing arc is a thin hidden-at-rest indicator.
 - Enemy telegraphs: Drowned Thing = rune seal on the floor; cultist = pale-blue cone that fills over the wind-up plus a lantern flare. Enemies leave a corpse pile that lingers 6-8 s.
-- HUD (Oct 2026, first pass): Diablo-style globes in the bottom corners, health left and Blood right; between them along
-  the bottom, the sanity bar, the two ability boxes and the dash meter. Pacts and scars sit top left. Built in
+- HUD (Oct 2026, first pass): one cluster at the bottom centre so a single glance reads it all: Diablo-style globes,
+  health left and Blood right, flanking the sanity bar, the two ability boxes and the dash meter. Pacts and scars sit top left. Built in
   `scripts/hud.gd`; placeholder look, a later art pass will replace it.
 - Art rule: sprite sheets stay on locked palettes (extended per enemy family); unlit VFX art may keep its own colors.
 

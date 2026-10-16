@@ -281,9 +281,10 @@ class DataTests(unittest.TestCase):
     def test_abilities(self):
         a = load(ROOT / "data" / "abilities.json")
         blood = a["blood"]
-        for k in ("max", "start", "per_hit", "per_kill", "decay_delay", "decay_per_second"):
+        for k in ("max", "start", "per_hit", "per_kill", "drain_per_second", "decay_delay", "decay_per_second"):
             self.assertIn(k, blood)
         self.assertTrue(0 <= blood["start"] <= blood["max"])
+        self.assertLessEqual(blood["drain_per_second"], blood["decay_per_second"])  # out of combat drains at least as fast
         ids = [ab["id"] for ab in a["abilities"]]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(a["loadout"]), 2)  # two buttons: ability_1, ability_2

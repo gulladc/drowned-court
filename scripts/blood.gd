@@ -1,6 +1,8 @@
 extends RefCounted
-## Blood, the ability resource. Hitting and killing enemies fills it; abilities spend it. Out of combat (no hit dealt or
-## taken for `decay_delay` seconds) it drains slowly, so it cannot be banked between rooms. Tuning: data/abilities.json.
+## Blood, the ability resource. Hitting and killing enemies fills it; abilities spend it. It always drains a little
+## (`drain_per_second`, so holding Blood costs you even mid-fight), and out of combat (no hit dealt or taken for
+## `decay_delay` seconds) it drains fast (`decay_per_second`), so it cannot be banked between fights.
+## Tuning: data/abilities.json.
 
 var value := 0.0
 var maximum := 100.0
@@ -17,8 +19,10 @@ func setup(cfg: Dictionary) -> void:
 
 func tick(delta: float) -> void:
 	_calm += delta
+	var rate := float(_cfg["drain_per_second"])
 	if _calm >= float(_cfg["decay_delay"]):
-		value = maxf(value - float(_cfg["decay_per_second"]) * delta, 0.0)
+		rate = float(_cfg["decay_per_second"])
+	value = maxf(value - rate * delta, 0.0)
 
 
 ## A basic attack connected with one enemy.

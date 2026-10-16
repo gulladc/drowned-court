@@ -1,6 +1,6 @@
 # Blood and abilities
 
-Status: 0.6.1. Blood and the two starter abilities are built. The Training Yard (more abilities, choosing a loadout) is
+Status: 0.6.2. Blood and the two starter abilities are built. The Training Yard (more abilities, choosing a loadout) is
 next. The design and the full pool are in `GAME_DESIGN.md` section 4.
 
 ## Blood
@@ -10,10 +10,12 @@ Blood pays for abilities. All numbers live in `data/abilities.json` (`"blood"`).
 - Starts each run at 0, max 100.
 - **+3 per enemy a swing connects with** (a swing into three enemies gives 9), **+5 per kill** (any kill, including by an
   ability). Abilities themselves give no Blood, so they cannot fuel each other. Cut by about 40% in 0.6.1 (was 5 / 8):
-  in playtest Blood was too plentiful and abilities were usable whenever wanted. The other lever, faster decay, is left
-  alone for now so the two can be judged one at a time.
-- **Decays out of combat:** after 4 s with no hit dealt or taken it drains at 6 per second. Spending Blood counts as combat.
-  So it leaks away between rooms: you start each room with less than you finished the last one with.
+  in playtest Blood was too plentiful and abilities were usable whenever wanted. 0.6.2 then added the constant drain below,
+  because Blood still felt abundant.
+- **Always drains** (0.6.2): 3 per second even mid-fight, so holding Blood costs you and keeping abilities going needs
+  steady hitting (a single target gives about 7 per second at full swing rate). **Out of combat** (2 s with no hit
+  dealt or taken) it drains at 12 per second. Spending Blood counts as combat. 0.6.1 had no drain in combat at all
+  (6 per second after 4 s out of combat), which made the out-of-combat rate irrelevant to how often you could cast.
 - The `blood_gain` mod (pacts, Manor perks) multiplies every gain. Nothing uses it yet; it is there for the Pale Court and
   the Training Yard.
 
