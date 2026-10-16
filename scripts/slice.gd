@@ -16,6 +16,7 @@ const RunPurse := preload("res://scripts/run_purse.gd")
 const CoinDrops := preload("res://scripts/coin_drops.gd")
 const PlayerActor := preload("res://scripts/player.gd")
 const EnemyActor := preload("res://scripts/enemy.gd")
+const AbilitiesScript := preload("res://scripts/abilities.gd")
 
 const PILLAR_RADIUS := 0.55
 const POTION_SIZE_M := 0.65
@@ -45,12 +46,13 @@ var purse := RunPurse.new()  # coin carried this run; at risk until the Sanctum 
 var coin_drops: Node3D
 var sanity: SanityRules  # the director owns it; this is a shortcut
 var director: Node3D
+var abilities: AbilitiesScript  # the two equipped abilities and the Blood that pays for them
 var mods := {
 	"damage": 1.0, "move_speed": 1.0, "max_health": 1.0, "dash_cooldown": 1.0, "attack_range": 1.0,
 	"lifesteal": 0.0, "pickup_heal": 1.0, "enemy_speed": 1.0, "enemy_damage": 1.0, "drop_chance": 1.0,
 	"hurt_taken": 1.0, "sanity_loss": 1.0,
 	"crit_chance": 0.0, "insane_damage": 0.0, "regen": 0.0, "kill_heal": 0.0, "hit_slow": 0.0,
-	"coin_gain": 1.0,
+	"coin_gain": 1.0, "blood_gain": 1.0,
 }
 
 
@@ -105,9 +107,13 @@ func _ready() -> void:
 	director.attach_hero(hero)
 	hero.health_changed.connect(_on_health_changed)
 	hero.died.connect(_on_hero_died)
+	abilities = AbilitiesScript.new()
+	add_child(abilities)
+	abilities.setup(self, SpriteFactory.load_json("res://data/abilities.json"))
+	abilities.used.connect(func(id: String) -> void: run_log.ability_used(id))
 	help_label.text = (
-		"WASD move   mouse aim   click/J attack   Space dash   Esc pause   "
-		+ "(pad: sticks move/aim, X attack, A dash, Start pause)")
+		"WASD move   mouse aim   click/J attack   Space dash   Q/right click, E abilities   Esc pause   "
+		+ "(pad: sticks move/aim, X attack, A dash, B/Y abilities, Start pause)")
 	_base_max_health = hero.max_health
 	_base_dash_cd = hero.dash_cooldown_max
 	_build_hud()
@@ -201,7 +207,7 @@ func player_swing(attacker: Node3D, dir: Vector2, atk: Dictionary) -> void:
 		var slack: float = atan2(e.radius, maxf(dist, 0.01))  # wide enemies count when any part is in the arc
 		if absf(dir.angle_to(to_e.normalized())) > half_arc + slack:
 			continue
-		var dmg := float(atk["damage"]) * float(mods["damage"]) * sanity.damage_mult() * _insane_bonus()
+		var dmg := float(atk["damage"]) * hero_damage_mult()
 		var crit := randf() < float(mods["crit_chance"])
 		if crit:
 			dmg *= 2.0
@@ -214,11 +220,24 @@ func player_swing(attacker: Node3D, dir: Vector2, atk: Dictionary) -> void:
 			director.hit_font_size() + (6 if crit else 0))
 		if float(mods["lifesteal"]) > 0.0:
 			hero.heal(dmg * float(mods["lifesteal"]))
+		abilities.blood.on_hit()
 		hits += 1
 	if hits > 0:
 		Sfx.play(self, &"hit")
 		_shake = maxf(_shake, 0.35)
 		_hit_stop(0.05)
+
+
+## Called by the player when an ability button is pressed (see abilities.gd). Returns whether it fired.
+func use_ability(slot: int, aim: Vector2) -> bool:
+	if _hero_dead or _transitioning:
+		return false
+	return abilities.use(slot, hero.global_position, aim)
+
+
+## Everything that scales the hero's damage right now: pacts, the sanity bonus, the insane-damage pact (not crits).
+func hero_damage_mult() -> float:
+	return float(mods["damage"]) * sanity.damage_mult() * _insane_bonus()
 
 
 ## Pact "insane_damage": extra damage while the mind is Fraying or Broken (the states that show phantoms).
@@ -229,6 +248,7 @@ func _insane_bonus() -> float:
 func on_player_hurt(amount: float) -> void:
 	run_log.hurt(amount * float(mods["hurt_taken"]))
 	director.on_player_hurt()
+	abilities.blood.on_hurt()
 	Sfx.play(self, &"hurt")
 	_shake = maxf(_shake, 0.7)
 	_hit_stop(0.07)
@@ -241,6 +261,7 @@ func on_player_hurt(amount: float) -> void:
 func _on_enemy_died(e: Node3D) -> void:
 	enemies.erase(e)
 	run_log.killed()
+	abilities.blood.on_kill()
 	Sfx.play(self, &"enemy_die", -2.0)
 	if float(mods["kill_heal"]) > 0.0 and not _hero_dead:
 		hero.heal(float(mods["kill_heal"]))
@@ -300,6 +321,8 @@ func _enter_room(index: int) -> void:
 		pile.queue_free()
 	for hazard in get_tree().get_nodes_in_group(&"hazards"):
 		hazard.queue_free()
+	for shot in get_tree().get_nodes_in_group(&"hero_shots"):
+		shot.queue_free()
 	director.clear_room()
 	_rebuild_pillars()
 	var start: Array = _room["hero_start"]
@@ -551,6 +574,7 @@ func apply_mods() -> void:
 	hero.dash_cooldown_max = _base_dash_cd * float(mods["dash_cooldown"])
 	hero.set_reach_mult(float(mods["attack_range"]))
 	sanity.loss_mult = float(mods["sanity_loss"])
+	abilities.blood.gain_mult = float(mods["blood_gain"])
 
 
 ## Sanity hit zero. The first time this happens in a run it starts the final stand (see final_stand.gd); a second
@@ -666,6 +690,7 @@ func _tick(delta: float) -> void:
 	if _hero_dead or _transitioning:
 		return
 	director.update_active(delta)
+	abilities.tick(delta)
 	if float(mods["regen"]) > 0.0:
 		hero.heal(float(mods["regen"]) * delta)
 	if director.final_stand.active:
@@ -802,7 +827,8 @@ func _build_hud() -> void:
 	_sanity_label.position = Vector2(138.0, 36.0)
 	_sanity_label.add_theme_font_size_override("font_size", 13)
 	layer.add_child(_sanity_label)
-	help_label.position = Vector2(12.0, 58.0)
+	abilities.build_hud(layer, Vector2(12.0, 54.0))
+	help_label.position = Vector2(12.0, 92.0)
 
 	_pact_label = Label.new()
 	_pact_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -872,6 +898,7 @@ func _update_hud() -> void:
 	_sanity_fill.size.x = 118.0 * sanity.fraction()
 	_sanity_fill.color = director.state_color(sanity.state)
 	_sanity_label.text = "%s  %d" % [str(sanity.state["label"]), int(sanity.value)]
+	abilities.update_hud()
 	if director.lie_left > 0.0:
 		_hp_label.text = director.lie_text
 	_coin_label.text = "Coin %d" % purse.carried

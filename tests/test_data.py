@@ -278,6 +278,30 @@ class DataTests(unittest.TestCase):
         self.assertIn("afterimage", hollow)
         self.assertLess(hollow["tint"][0] + hollow["tint"][1], hollow["tint"][2])  # violet-dominant
 
+    def test_abilities(self):
+        a = load(ROOT / "data" / "abilities.json")
+        blood = a["blood"]
+        for k in ("max", "start", "per_hit", "per_kill", "decay_delay", "decay_per_second"):
+            self.assertIn(k, blood)
+        self.assertTrue(0 <= blood["start"] <= blood["max"])
+        ids = [ab["id"] for ab in a["abilities"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(len(a["loadout"]), 2)  # two buttons: ability_1, ability_2
+        for slot in a["loadout"]:
+            self.assertIn(slot, ids)
+        required = {
+            "burst": ("radius", "damage", "knockback"),
+            "projectile": ("speed", "range", "size", "impact_damage", "dot_dps", "dot_seconds"),
+        }
+        for ab in a["abilities"]:
+            for k in ("id", "name", "description", "kind", "cost", "cooldown"):
+                self.assertIn(k, ab, ab.get("id"))
+            self.assertIn(ab["kind"], required, ab["id"])
+            for k in required[ab["kind"]]:
+                self.assertIn(k, ab, ab["id"])
+            self.assertTrue(0 < ab["cost"] <= blood["max"], ab["id"])  # every ability must be affordable
+            self.assertGreater(ab["cooldown"], 0, ab["id"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,38 @@
+{
+	"blood": {
+		"max": 100,
+		"start": 0,
+		"per_hit": 5,
+		"per_kill": 8,
+		"decay_delay": 4.0,
+		"decay_per_second": 6.0
+	},
+	"loadout": ["blood_plague", "wave_of_blood"],
+	"abilities": [
+		{
+			"id": "blood_plague",
+			"name": "Blood Plague",
+			"description": "Hurl a clot of sick blood. The first enemy it strikes rots for a few seconds.",
+			"kind": "projectile",
+			"cost": 25,
+			"cooldown": 2.5,
+			"speed": 11.0,
+			"range": 10.0,
+			"size": 0.45,
+			"impact_damage": 5,
+			"dot_dps": 7,
+			"dot_seconds": 4.0
+		},
+		{
+			"id": "wave_of_blood",
+			"name": "Wave of Blood",
+			"description": "Blood bursts out of you and tears at everything close.",
+			"kind": "burst",
+			"cost": 35,
+			"cooldown": 4.0,
+			"radius": 3.2,
+			"damage": 20,
+			"knockback": 7.0
+		}
+	]
+}

@@ -14,7 +14,7 @@ About 1 s per run (2 CPUs). Bot args: `seed`, `pact` (none | random | pact id: f
 `stub_pact_menu.gd` (replace the menus), `run_batch.py`, `report.py`.
 
 ## What the bot does and does not do
-Perfect information, melee only. It chases the nearest enemy, strikes in range, dashes just before a telegraphed attack
+Perfect information, melee only (it never uses Blood Plague or Wave of Blood, so since 0.6.0 its win rates understate the hero). It chases the nearest enemy, strikes in range, dashes just before a telegraphed attack
 lands, steps away from hazards, grabs potions under 70% health, retreats under 30%, walks to the door. `skill` is the
 chance it reacts to each attack or hazard. It sidesteps the Matriarch's locked stare lane (when the skill roll succeeds) but does NOT dodge the
 Witnesses' orbs or the Cantor's song, does not visit shrines, and never uses cover. Treat results as relative (compare pacts, rooms, changes) and not as human win rates until

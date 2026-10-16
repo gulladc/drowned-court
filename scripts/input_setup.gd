@@ -19,7 +19,7 @@ func _ready() -> void:
 	_add_action("ability_1", [_key(KEY_Q), _mouse(MOUSE_BUTTON_RIGHT), _button(JOY_BUTTON_B)])
 	_add_action("pause", [_key(KEY_ESCAPE), _button(JOY_BUTTON_START)])
 	_add_action("ability_2", [_key(KEY_E), _button(JOY_BUTTON_Y)])
-	_add_action("interact", [_key(KEY_E), _button(JOY_BUTTON_Y)])  # the Manor's rooms (ability_2 is unused for now)
+	_add_action("interact", [_key(KEY_E), _button(JOY_BUTTON_Y)])  # the Manor's rooms (ability_2 is only used in a run)
 	# Godot's built-in UI actions can come without pad confirm/cancel, so menus (pacts, pause) could not be
 	# confirmed with a button. A confirms, B backs out.
 	_add_action("ui_accept", [_button(JOY_BUTTON_A)])

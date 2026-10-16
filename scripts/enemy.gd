@@ -15,6 +15,8 @@ const SealPulse := preload("res://scripts/seal_pulse.gd")
 const HollowMoves := preload("res://scripts/hollow_moves.gd")
 const Afterimage := preload("res://scripts/afterimage.gd")
 const DEFAULT_SEAL := "res://assets/vfx/telegraph_seal.png"
+const PLAGUE_TICK := 0.5  # Blood Plague deals its damage in pulses this far apart
+const PLAGUE_TINT := Color(1.35, 0.8, 0.8)
 
 var data: Dictionary
 var world: Node3D
@@ -26,6 +28,7 @@ var state := State.IDLE
 ## When set, _play uses this animation kind ("sing", "attack") instead of the one asked for. Set by components
 ## (the Cantor's song, a Witness charging its stare); cleared to return to normal behavior.
 var anim_override: StringName = &""
+var plague_left := 0.0  # seconds of the hero's Blood Plague still to run (0 = not infected)
 
 var _tint := Color.WHITE
 var _cooldown := 0.0
@@ -60,6 +63,9 @@ var _trail_from := Vector3.INF
 var _rest_t := 0.0  # rush enemies: time left in the recovery between rushes
 var _rush_t := 0.0
 var _strafe_sign := 1.0
+var _plague_dps := 0.0
+var _plague_acc := 0.0  # infected time not yet dealt as damage
+var _plague_light: OmniLight3D  # made on first infection
 
 
 func setup(p_world: Node3D, p_target: Node3D, p_data: Dictionary) -> void:
@@ -184,6 +190,9 @@ func _process(delta: float) -> void:
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	_slow_t = maxf(_slow_t - delta, 0.0)
 	_flash = maxf(_flash - delta, 0.0)
+	_tick_plague(delta)
+	if state == State.DEAD:
+		return  # the plague finished it
 	_state_t += delta
 	var to_target := _to_target()
 	var dist := to_target.length()
@@ -216,6 +225,7 @@ func _process(delta: float) -> void:
 		sprite.modulate = Color(2.0, 2.0, 2.0, minf(_tint.a + 0.25, 1.0))
 	else:
 		sprite.modulate = _tint.lerp(Color(_flare_tint, _tint.a), _flare * 0.55) if _glow_peak > _glow_base else _tint
+	_update_plague_look()
 
 
 ## Eases the flare back down outside the attack wind-up and drives the glow light from it.
@@ -607,7 +617,8 @@ func _apply_knock(delta: float) -> void:
 	_knock = _knock.lerp(Vector2.ZERO, clampf(9.0 * delta, 0.0, 1.0))
 
 
-func take_damage(amount: float, direction: Vector2, knockback: float) -> void:
+## `interrupt` = false for damage over time: it still hurts and flashes, but never breaks a wind-up.
+func take_damage(amount: float, direction: Vector2, knockback: float, interrupt := true) -> void:
 	if state == State.DEAD:
 		return
 	hp -= amount
@@ -621,11 +632,46 @@ func take_damage(amount: float, direction: Vector2, knockback: float) -> void:
 	_check_phases()
 	if hp <= 0.0:
 		_die()
-	elif bool(data["interruptible"]) and state == State.ATTACK:
+	elif interrupt and bool(data["interruptible"]) and state == State.ATTACK:
 		_telegraph.visible = false
 		state = State.RECOVER
 		_state_t = 0.0
 		_cooldown = float(_atk["cooldown"]) * 0.6
+
+
+## Blood Plague: `dps` for `seconds`. A new infection refreshes the time and keeps the stronger of the two rates.
+func apply_plague(dps: float, seconds: float) -> void:
+	_plague_dps = dps if plague_left <= 0.0 else maxf(_plague_dps, dps)
+	plague_left = maxf(plague_left, seconds)
+	if _plague_light == null:
+		_plague_light = OmniLight3D.new()
+		_plague_light.light_color = Color(1.0, 0.08, 0.12)
+		_plague_light.omni_range = 2.2 + radius
+		_plague_light.position = Vector3(0.0, 0.8, 0.4)
+		add_child(_plague_light)
+
+
+## A throbbing red light on an infected enemy (a tint alone cannot redden teal art), plus a light warm tint.
+func _update_plague_look() -> void:
+	if _plague_light == null:
+		return
+	_plague_light.visible = plague_left > 0.0
+	if plague_left > 0.0:
+		var throb := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.009)
+		_plague_light.light_energy = 1.5 + 2.0 * throb
+		sprite.modulate *= PLAGUE_TINT
+
+
+func _tick_plague(delta: float) -> void:
+	if plague_left <= 0.0:
+		return
+	var step := minf(delta, plague_left)
+	plague_left -= step
+	_plague_acc += step
+	if _plague_acc >= PLAGUE_TICK or plague_left <= 0.0:
+		var dmg := _plague_dps * _plague_acc
+		_plague_acc = 0.0
+		world.abilities.on_plague_tick(self, dmg)
 
 
 ## Boss phases: when hp falls below a fraction, call in reinforcements (data: phases[].hp_fraction / summon).

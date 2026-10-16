@@ -1,0 +1,111 @@
+extends SceneTree
+## Headless checks of Blood and the two starter abilities: Blood from hits and kills, decay out of combat, Wave of
+## Blood's radius, cost and cooldown, Blood Plague's impact and damage over time, and that the plague never breaks a
+## wind-up. See docs/ABILITIES.md.
+##   godot --headless --path . --fixed-fps 60 -s tools/ability_sim.gd
+
+const EnemyActor := preload("res://scripts/enemy.gd")
+
+var _fails := 0
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+func _check(label: String, ok: bool) -> void:
+	print(("PASS  " if ok else "FAIL  ") + label)
+	if not ok:
+		_fails += 1
+
+
+func _clear(slice: Node3D) -> void:
+	for e in slice.enemies:
+		e.queue_free()
+	slice.enemies.clear()
+
+
+func _run() -> void:
+	var slice: Node3D = (load("res://scenes/slice.tscn") as PackedScene).instantiate()
+	root.add_child(slice)
+	await create_timer(0.5).timeout
+	slice._wave_timer = 9999.0
+	slice.pillars.clear()  # keep the shots' flight paths clear whatever room this is
+	slice.hero._invuln = 9999.0
+	_clear(slice)
+	var cfg: Dictionary = (load("res://scripts/sprite_factory.gd") as GDScript).load_json("res://data/abilities.json")
+	var ab: Node = slice.abilities
+	var blood = ab.blood
+	var hero: Node3D = slice.hero
+	hero.global_position = Vector3.ZERO
+
+	# --- Blood -------------------------------------------------------------------------------------------------
+	_check("Blood starts empty", is_zero_approx(blood.value))
+	_check("an ability will not fire without Blood", not slice.use_ability(0, Vector2.RIGHT))
+	var thing: Node3D = slice.spawn_enemy_at("drowned_thing", Vector3(1.5, 0.0, 0.0))
+	slice.player_swing(hero, Vector2.RIGHT, hero.stats["attack"])
+	_check("a swing that connects gives per_hit Blood", is_equal_approx(blood.value, float(cfg["blood"]["per_hit"])))
+	var before: float = blood.value
+	thing.take_damage(9999.0, Vector2.RIGHT, 0.0)
+	_check("a kill gives per_kill Blood", is_equal_approx(blood.value - before, float(cfg["blood"]["per_kill"])))
+	await create_timer(0.5).timeout
+	blood.value = 50.0
+	blood.on_hurt()
+	await create_timer(float(cfg["blood"]["decay_delay"]) * 0.5).timeout
+	_check("Blood holds during combat", is_equal_approx(blood.value, 50.0))
+	await create_timer(float(cfg["blood"]["decay_delay"]) * 0.5 + 1.0).timeout
+	_check("Blood drains out of combat", blood.value < 50.0 and blood.value > 30.0)
+
+	# --- Wave of Blood (slot 1) -------------------------------------------------------------------------------------
+	_clear(slice)
+	blood.value = 100.0
+	var near: Node3D = slice.spawn_enemy_at("drowned_thing", Vector3(2.0, 0.0, 0.0))
+	var far: Node3D = slice.spawn_enemy_at("drowned_thing", Vector3(-8.0, 0.0, 0.0))
+	var wave: Dictionary = ab.slot_def(1)
+	var near_hp: float = near.hp
+	var far_hp: float = far.hp
+	_check("slot 2 is Wave of Blood", str(wave["id"]) == "wave_of_blood")
+	_check("Wave of Blood fires", slice.use_ability(1, Vector2.RIGHT))
+	_check("it strikes an enemy inside its radius", is_equal_approx(near_hp - near.hp, float(wave["damage"])))
+	_check("and spares one outside it", is_equal_approx(far.hp, far_hp))
+	_check("it costs its Blood", is_equal_approx(blood.value, 100.0 - float(wave["cost"])))
+	_check("it cannot fire again while cooling down", not slice.use_ability(1, Vector2.RIGHT))
+	await create_timer(float(wave["cooldown"]) + 0.2).timeout
+	_check("it is ready again after its cooldown", ab.can_use(1))
+
+	# --- Blood Plague (slot 0) ----------------------------------------------------------------------------------
+	_clear(slice)
+	hero.global_position = Vector3.ZERO
+	blood.value = 100.0
+	var plague: Dictionary = ab.slot_def(0)
+	var victim: Node3D = slice.spawn_enemy_at("drowned_thing", Vector3(5.0, 0.0, 0.0))
+	var start_hp: float = victim.hp
+	_check("slot 1 is Blood Plague", str(plague["id"]) == "blood_plague")
+	_check("Blood Plague fires", slice.use_ability(0, Vector2.RIGHT))
+	await create_timer(0.6).timeout
+	_check("the clot strikes and infects the first enemy", victim.plague_left > 0.0 and victim.hp < start_hp)
+	await create_timer(float(plague["dot_seconds"]) + 0.5).timeout
+	var expected := float(plague["impact_damage"]) + float(plague["dot_dps"]) * float(plague["dot_seconds"])
+	_check("impact plus damage over time adds up (%d of %d)" % [int(start_hp - victim.hp), int(expected)],
+		absf(start_hp - victim.hp - expected) < 1.0)
+	_check("the infection wears off", is_zero_approx(victim.plague_left))
+
+	var cultist: Node3D = slice.spawn_enemy_at("cultist", Vector3(-4.0, 0.0, 3.0))
+	cultist.state = EnemyActor.State.ATTACK
+	ab.on_plague_tick(cultist, 1.0)
+	_check("a plague pulse never breaks a wind-up", cultist.state == EnemyActor.State.ATTACK)
+	cultist.take_damage(1.0, Vector2.RIGHT, 0.0)
+	_check("(a normal hit still does, on an interruptible enemy)", cultist.state != EnemyActor.State.ATTACK)
+
+	blood.value = 100.0
+	slice.use_ability(0, Vector2.LEFT)
+	await process_frame
+	var shots := get_nodes_in_group(&"hero_shots").size()
+	slice._enter_room(1)
+	await process_frame
+	_check("a clot in flight is cleared on entering a room", shots == 1 and get_nodes_in_group(&"hero_shots").is_empty())
+
+	slice.queue_free()
+	await create_timer(0.5).timeout
+	print("ability sim: ", "ALL PASSED" if _fails == 0 else "%d FAILED" % _fails)
+	quit(_fails)

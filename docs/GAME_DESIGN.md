@@ -47,14 +47,14 @@ Real-time, top-down-ish action combat. Mouse and keyboard first, controller late
 - **Two active abilities:** Cost Blood. Unlockable and swappable at the start of a run.
 - **Blood:** Ability resource. Gained by hitting and killing enemies, decays slowly out of combat.
 
-**Abilities (decided Oct 2026, not built yet).** Two equipped at a time, chosen before a run; the pool grows through the
-Training Yard (see section 7).
+**Abilities (decided Oct 2026; Blood and the starters built in 0.6.0, see `docs/ABILITIES.md`).** Two equipped at a time,
+chosen before a run; the pool grows through the Training Yard (see section 7).
 
 | Ability | Status | Effect |
 |---|---|---|
-| Wave of Blood | starter | Circular burst that damages everything in a small radius around you. The "surrounded" answer. |
-| Blood Plague | starter | Medium-size, medium-range projectile that deals damage over time. The only ranged tool; infect a Witness, then break line of sight. |
-| Feral Thirst | Training Yard | Timed buff (not a toggle): basic attacks leech health for a few seconds. No healing cap; the timer and attack speed bound it. Open: leech once per swing (strongest hit) rather than per enemy, so packs do not multiply it. |
+| Wave of Blood | starter, built | Circular burst that damages everything in a small radius around you. The "surrounded" answer. |
+| Blood Plague | starter, built | Medium-size, medium-range projectile that deals damage over time. The only ranged tool; infect a Witness, then break line of sight. |
+| Feral Thirst | Training Yard | Timed buff (not a toggle): basic attacks leech health for a few seconds. No healing cap; the timer and attack speed bound it. Leech counts once per swing (strongest hit), not per enemy, so packs do not multiply it (decided; revisit if it feels weak). |
 | Blood Price | Training Yard | Pay health instead of Blood for a heavy, slow strike. |
 | Hemorrhage | Training Yard | Detonate every Blood Plague infection at once. |
 | Glamour | Training Yard, later | Charm the nearest enemy to fight for you for 5 s. Needs enemy factions and retargeting; bosses immune. |

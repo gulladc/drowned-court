@@ -11,6 +11,7 @@ const SpriteFactory := preload("res://scripts/sprite_factory.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const ArcIndicator := preload("res://scripts/arc_indicator.gd")
 const AIM_PLANE_HEIGHT := 1.0  # mouse rays are intersected with a plane at chest height
+const ABILITY_ACTIONS: Array[StringName] = [&"ability_1", &"ability_2"]
 
 var stats: Dictionary
 var world: Node3D
@@ -181,6 +182,7 @@ func _tick_free(delta: float, move: Vector2) -> void:
 	if Input.is_action_just_pressed("attack"):
 		_start_attack()
 		return
+	_try_abilities()
 	_move(move * float(stats["move_speed"]) * speed_mult, delta)
 	_play_dir(&"walk" if move.length() > 0.1 else &"idle")
 
@@ -212,6 +214,7 @@ func _tick_attack(delta: float) -> void:
 	if Input.is_action_just_pressed("dash") and dash_cooldown <= 0.0:
 		_start_dash(move_in)
 		return
+	_try_abilities()
 	# After cancel_time, moving hands control back (the swing already landed).
 	var cancel_time := float(atk.get("cancel_time", _attack_duration))
 	if _attack_done_hit and _attack_t >= cancel_time and move_in.length() > 0.2:
@@ -219,6 +222,13 @@ func _tick_attack(delta: float) -> void:
 		return
 	if _attack_t >= minf(_attack_duration, float(atk.get("max_duration", 99.0))):
 		state = State.FREE
+
+
+## Abilities are instant: they fire along the current aim without stopping movement or the swing (not mid-dash).
+func _try_abilities() -> void:
+	for slot in ABILITY_ACTIONS.size():
+		if Input.is_action_just_pressed(ABILITY_ACTIONS[slot]):
+			world.use_ability(slot, aim)
 
 
 func _start_dash(move: Vector2) -> void:

@@ -46,7 +46,8 @@ void fragment() {
 		float solid = step(r, progress) * fill_alpha;
 		float fill_a = mix(fill * 0.55, solid, solid_fill);
 		float rim = step(1.0 - 1.5 * pixel_size / reach, r) * step(0.35, fract(a * 14.0)) * rim_strength;
-		float side = step((half_arc - a) * r * reach, 1.5 * pixel_size);
+		// A full circle has no sides: without this, both edges meet at the back as a stray radial line.
+		float side = step((half_arc - a) * r * reach, 1.5 * pixel_size) * (1.0 - step(3.13, half_arc));
 		float front = step(abs(r - progress), pixel_size / reach) * step(progress, 0.999);
 		float alpha = inside * max(max(fill_a, max(rim, side) * edge_alpha), front * min(1.0, edge_alpha * 1.4));
 		alpha = clamp(alpha * (1.0 + flash * 1.2), 0.0, 1.0);

@@ -98,6 +98,11 @@ func player_swing(_attacker: Node3D, _dir: Vector2, _atk: Dictionary) -> void:
 	pass
 
 
+## Abilities do nothing at home (ability_2 shares E / pad Y with interact).
+func use_ability(_slot: int, _aim: Vector2) -> bool:
+	return false
+
+
 ## Where the hero stands on arriving: just inside the door they came through.
 func _spawn_point() -> Vector3:
 	if area != HALL:

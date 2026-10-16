@@ -17,6 +17,7 @@ var _sanity_at_start := {}
 var _min_sanity := 100.0
 var _kills := 0
 var _potions := 0
+var _abilities := {}  # ability id -> times used
 var _pact := "none"
 var _sanity_before_pact := -1.0
 var _stand := false
@@ -54,6 +55,10 @@ func potion() -> void:
 	_potions += 1
 
 
+func ability_used(id: String) -> void:
+	_abilities[id] = int(_abilities.get(id, 0)) + 1
+
+
 func pact_taken(id: String, sanity_before: float) -> void:
 	_pact = id if id != "" else "none"
 	_sanity_before_pact = sanity_before
@@ -78,7 +83,8 @@ func finish(outcome: String, hp: float, max_hp: float, sanity_value: float, extr
 		"room": _room, "time": snappedf(_t, 0.1), "hp_end": snappedf(hp, 0.1), "max_hp": snappedf(max_hp, 0.1),
 		"sanity_end": snappedf(sanity_value, 0.1), "sanity_min": snappedf(_min_sanity, 0.1),
 		"sanity_before_pact": snappedf(_sanity_before_pact, 0.1), "stand": _stand, "stand_won": _stand_won,
-		"kills": _kills, "potions": _potions, "dmg_by_room": _round(_dmg), "time_by_room": _round(_room_time),
+		"kills": _kills, "potions": _potions, "abilities_used": _abilities,
+		"dmg_by_room": _round(_dmg), "time_by_room": _round(_room_time),
 		"hp_pct_at_room_start": _hp_at_start, "sanity_at_room_start": _sanity_at_start,
 	}
 	data.merge(extra)  # coin earned / banked / lost, from the run purse
