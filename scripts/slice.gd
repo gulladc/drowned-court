@@ -233,11 +233,11 @@ func use_ability(slot: int, aim: Vector2) -> bool:
 
 
 ## Called by the player when an ability button goes down and every frame while it is held; slot -1 hides the aim
-## lane. Returns whether `slot` is a hold-to-aim ability that could fire now (so the lane is showing); the player
-## fires an ability that returns false on the press, as before.
+## lane and refunds an aim that never fired. Returns whether `slot` is a hold-to-aim ability that is aiming (its Blood
+## is paid on the press); the player fires an ability that returns false on the press, as before.
 func aim_ability(slot: int, aim: Vector2) -> bool:
 	if slot < 0 or _hero_dead or _transitioning:
-		abilities.hide_aim()
+		abilities.end_aim()
 		return false
 	return abilities.show_aim(slot, hero.global_position, aim)
 

@@ -239,7 +239,7 @@ func _try_abilities() -> void:
 
 
 ## Keeps a held ability's lane on the current aim, through a dash too; on release it fires, or right after the dash
-## if released mid-dash. If Blood runs short while aiming the lane hides and the release does nothing.
+## if released mid-dash. The Blood was paid on the press, so the throw always happens.
 func _hold_aim() -> void:
 	if _aiming < 0:
 		return
@@ -248,8 +248,8 @@ func _hold_aim() -> void:
 		return
 	if state == State.DASH:
 		return
-	world.aim_ability(-1, aim)
 	world.use_ability(_aiming, aim)
+	world.aim_ability(-1, aim)  # only refunds if the throw could not happen (mid room change)
 	_aiming = -1
 
 

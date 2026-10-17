@@ -132,6 +132,7 @@ func _run() -> void:
 	_check("holding Blood Plague shows its aim lane", is_instance_valid(lane) and lane.visible)
 	_check("along the aim", is_instance_valid(lane) and lane.global_transform.basis.y.dot(Vector3.RIGHT) > 0.99)
 	_check("and fires nothing yet", get_nodes_in_group(&"hero_shots").is_empty() and is_zero_approx(ab.cooldowns[0]))
+	_check("its Blood is paid on the press (%.1f)" % blood.value, blood.value < 100.0 - float(plague["cost"]) + 0.01)
 	Input.action_release(&"ability_1")
 	await process_frame
 	await process_frame
@@ -145,13 +146,28 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	_check("(aiming again)", lane.visible)
-	blood.value = 0.0
+	blood.value = 0.0  # drained away while aiming
 	await process_frame
-	_check("the lane hides if Blood runs short while aiming", not lane.visible)
+	_check("Blood running dry while aiming keeps the lane", lane.visible)
 	Input.action_release(&"ability_1")
 	await process_frame
 	await process_frame
-	_check("and the release fires nothing", get_nodes_in_group(&"hero_shots").is_empty())
+	_check("and the release still throws", get_nodes_in_group(&"hero_shots").size() == 1)
+	for shot in get_nodes_in_group(&"hero_shots"):
+		shot.free()
+	blood.value = 50.0
+	ab.cooldowns[0] = 0.0
+	await process_frame
+	Input.action_press(&"ability_1")
+	await process_frame
+	await process_frame
+	slice.aim_ability(-1, Vector2.LEFT)  # what a room change or death does to a held aim
+	_check("an aim dropped without firing refunds its Blood (%.1f)" % blood.value, blood.value > 49.0)
+	Input.action_release(&"ability_1")
+	await process_frame
+	await process_frame
+	for shot in get_nodes_in_group(&"hero_shots"):
+		shot.free()
 
 	blood.value = 100.0
 	ab.cooldowns[0] = 0.0

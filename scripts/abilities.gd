@@ -24,6 +24,7 @@ var loadout: Array[String] = []  # ability id per slot (slot 0 = ability_1, slot
 var cooldowns: Array[float] = []
 var _world: Node3D
 var _lane: MeshInstance3D  # the hold-to-aim floor lane (see show_aim)
+var _primed := -1  # slot whose Blood was paid when its button went down, waiting for the release to fire
 
 
 func setup(world: Node3D, data: Dictionary) -> void:
@@ -68,11 +69,17 @@ func holds_to_aim(slot: int) -> bool:
 
 
 ## While a hold-to-aim button is held: shows the shot's path on the floor from `origin` along `aim`, cut short where a
-## pillar or wall would pop it. Shown only while the ability could fire; returns whether it is shown.
+## pillar or wall would pop it. The first call (the press) pays the Blood if the ability is usable, so the throw is
+## locked in however long the aim takes; returns false if it was not.
 func show_aim(slot: int, origin: Vector3, aim: Vector2) -> bool:
-	if not holds_to_aim(slot) or not can_use(slot) or aim.length() < 0.01:
-		hide_aim()
-		return false
+	if _primed != slot:
+		if not holds_to_aim(slot) or not can_use(slot):
+			return false
+		end_aim()
+		blood.spend(float(slot_def(slot)["cost"]))
+		_primed = slot
+	if aim.length() < 0.01:
+		return true
 	var def := slot_def(slot)
 	if not is_instance_valid(_lane):
 		_lane = _make_lane()
@@ -91,17 +98,29 @@ func show_aim(slot: int, origin: Vector3, aim: Vector2) -> bool:
 	return true
 
 
-func hide_aim() -> void:
+## Drops an aim that never fired (a room change, death): hides the lane and gives the Blood back.
+func end_aim() -> void:
+	_hide_lane()
+	if _primed >= 0:
+		blood.value = minf(blood.value + float(slot_def(_primed)["cost"]), blood.maximum)
+		_primed = -1
+
+
+func _hide_lane() -> void:
 	if is_instance_valid(_lane):
 		_lane.visible = false
 
 
 ## Fires the ability in `slot` from `origin` toward `aim` (floor-plane x, z). Returns whether it fired.
 func use(slot: int, origin: Vector3, aim: Vector2) -> bool:
-	if not can_use(slot):
-		return false
 	var def := slot_def(slot)
-	blood.spend(float(def["cost"]))
+	if slot == _primed:  # an aimed throw, paid for on the press
+		_primed = -1
+		_hide_lane()
+	elif can_use(slot):
+		blood.spend(float(def["cost"]))
+	else:
+		return false
 	cooldowns[slot] = float(def["cooldown"])
 	match str(def["kind"]):
 		"burst":

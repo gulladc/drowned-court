@@ -29,8 +29,9 @@ Blood pays for abilities. All numbers live in `data/abilities.json` (`"blood"`).
 - **Blood Plague is a skill shot** (0.6.3, like a MOBA skill shot): holding the button shows a blood-red lane on the floor
   along your aim, as wide as the clot and as long as its flight (cut short where a pillar or the floor's edge would pop
   it); releasing throws it. You keep moving and can swing or dash while aiming; release mid-dash and it flies when the
-  dash ends. The lane shows only while the throw could happen: if Blood drains below the cost while you aim, it hides
-  and the release does nothing. A quick tap still throws at once. There is no cancel yet. Set by `"aim": "hold"` in
+  dash ends. The Blood is paid on the press, so once the aim starts the throw is locked in however long you hold
+  (drain cannot take it away); an aim dropped without a throw (room change, death) refunds it. A quick tap still throws
+  at once. There is no cancel yet. Set by `"aim": "hold"` in
   the JSON; abilities without it fire on the press.
 - **Wave of Blood is instant**: it fires on the press. Neither ability stops movement, both work mid-swing, and neither
   fires during the dash.
@@ -63,13 +64,13 @@ attack speed are the cap and packs do not multiply it. Revisit if it does not fe
 `python3 -m unittest discover -s tests` checks `abilities.json` (fields per kind, loadout ids exist, every cost affordable).
 `godot --headless --path . --fixed-fps 60 -s tools/ability_sim.gd` checks Blood gain and decay, Wave of Blood's radius,
 cost and cooldown, the plague's total damage, the clot piercing two enemies and stopping at its range, that pulses never
-interrupt, hold-to-aim through real input (the lane shows along the aim, nothing fires until release, the lane hides if
-Blood runs short), and that a clot in flight is cleared on a room change. `tools/ability_shots.gd` (needs a renderer) saves
+interrupt, hold-to-aim through real input (the lane shows along the aim, Blood is paid on the press, nothing fires until
+release, Blood running dry mid-aim still throws, a dropped aim refunds), and that a clot in flight is cleared on a room change. `tools/ability_shots.gd` (needs a renderer) saves
 screenshots of the HUD, the aim lane, a clot in flight, an infected enemy and the wave.
 
 ## Open
 
 - The balance bot casts since 0.6.2 (see `BALANCE.md`); it throws Blood Plague as a quick tap with perfect aim.
-- No cancel for an aimed Blood Plague. If needed: pressing the other ability or the dash cancels, or a dedicated button.
+- No cancel for an aimed Blood Plague (a cancel should refund, like `end_aim`). If needed: pressing the other ability or the dash cancels, or a dedicated button.
 - No dedicated sounds (both reuse the swing sound) and no art beyond the clot glow and the floor ring.
 - Numbers are a first guess: tune from your runs (`abilities_used` in the run log).
