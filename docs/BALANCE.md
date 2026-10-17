@@ -21,7 +21,7 @@ alive) and `flush%` (share of that time with enough Blood for the dearest abilit
 ## What the bot does and does not do
 Perfect information. Since 0.6.2 it casts (unless `abilities=off`): Wave of Blood when two or more enemies or the boss
 are inside its radius, Blood Plague down the line crossing the most enemies not already rotting (two or more), or at a
-Witness or the boss out of sword reach. Casting is not gated by `skill`, and its aim is perfect, so it gets more out of
+Witness or the boss out of sword reach (since 0.6.3 a quick tap: pressed, released two frames later, aim held). Casting is not gated by `skill`, and its aim is perfect, so it gets more out of
 each cast than a person. It chases the nearest enemy, strikes in range, dashes just before a telegraphed attack
 lands, steps away from hazards, grabs potions under 70% health, retreats under 30%, walks to the door. `skill` is the
 chance it reacts to each attack or hazard. It sidesteps the Matriarch's locked stare lane (when the skill roll succeeds) but does NOT dodge the

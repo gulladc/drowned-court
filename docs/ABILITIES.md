@@ -1,6 +1,6 @@
 # Blood and abilities
 
-Status: 0.6.2. Blood and the two starter abilities are built. The Training Yard (more abilities, choosing a loadout) is
+Status: 0.6.3. Blood and the two starter abilities are built. The Training Yard (more abilities, choosing a loadout) is
 next. The design and the full pool are in `GAME_DESIGN.md` section 4.
 
 ## Blood
@@ -23,11 +23,17 @@ Blood pays for abilities. All numbers live in `data/abilities.json` (`"blood"`).
 
 | Slot | Button | Ability | Cost | Cooldown | Effect |
 |---|---|---|---|---|---|
-| 1 | Q / right click / pad B | **Blood Plague** | 25 | 2.5 s | A clot flies 7 m along your aim (11 m/s) and **pierces**: every enemy it passes through takes 5 damage and rots for 7 per second for 4 s (33 total each). Pops on pillars, walls and at the end of its range. A second infection refreshes the time and keeps the stronger rate. |
+| 1 | Q / right click / pad B (hold, release) | **Blood Plague** | 25 | 2.5 s | Skill shot: hold to aim, release to throw. A clot flies 7 m along your aim (11 m/s) and **pierces**: every enemy it passes through takes 5 damage and rots for 7 per second for 4 s (33 total each). Pops on pillars, walls and at the end of its range. A second infection refreshes the time and keeps the stronger rate. |
 | 2 | E / pad Y | **Wave of Blood** | 35 | 4 s | Everything within 3.2 m (the swing reaches 2.6) takes 20 damage and is shoved away. |
 
-- Both are instant: they fire along your current aim without stopping movement and can be used mid-swing, but not during
-  the dash.
+- **Blood Plague is a skill shot** (0.6.3, like a MOBA skill shot): holding the button shows a blood-red lane on the floor
+  along your aim, as wide as the clot and as long as its flight (cut short where a pillar or the floor's edge would pop
+  it); releasing throws it. You keep moving and can swing or dash while aiming; release mid-dash and it flies when the
+  dash ends. The lane shows only while the throw could happen: if Blood drains below the cost while you aim, it hides
+  and the release does nothing. A quick tap still throws at once. There is no cancel yet. Set by `"aim": "hold"` in
+  the JSON; abilities without it fire on the press.
+- **Wave of Blood is instant**: it fires on the press. Neither ability stops movement, both work mid-swing, and neither
+  fires during the dash.
 - Damage scales like the swing (pact damage, the sanity bonus, the insane-damage pact) but abilities never crit, never
   trigger lifesteal and never apply the pact hit-slow. The plague's rate is fixed when you cast it.
 - Plague pulses (every 0.5 s) hurt and flash but never break a wind-up or knock back. An infected enemy throbs with a red
@@ -42,8 +48,10 @@ attack speed are the cap and packs do not multiply it. Revisit if it does not fe
 ## Code
 
 - `scripts/blood.gd`: the Blood meter (gain, decay, spend). No scene dependencies.
-- `scripts/abilities.gd`: loadout, cooldowns, firing, hit resolution. Owned by `slice.gd` as `abilities`; the player calls
-  `world.use_ability(slot, aim)`. `scripts/hud.gd` draws the Blood globe and the ability boxes.
+- `scripts/abilities.gd`: loadout, cooldowns, firing, hit resolution, the hold-to-aim lane (`show_aim`, drawn with the
+  Witness stare's `gaze_line.gdshader`). Owned by `slice.gd` as `abilities`; on a press the player calls
+  `world.aim_ability(slot, aim)` (true: a hold-to-aim ability, keep calling it while held, then `use_ability` on
+  release) and otherwise `world.use_ability(slot, aim)` (`player.gd` `_try_abilities`, `_hold_aim`). `scripts/hud.gd` draws the Blood globe and the ability boxes.
 - `scripts/blood_plague.gd`: the clot. `enemy.gd` holds the infection (`apply_plague`, `plague_left`) and pulses it.
 - `take_damage(..., interrupt := true)` on enemies: pass `false` for damage over time.
 - Adding an ability of an existing kind (`burst`, `projectile`) is a JSON entry; a new kind needs a branch in
@@ -55,11 +63,13 @@ attack speed are the cap and packs do not multiply it. Revisit if it does not fe
 `python3 -m unittest discover -s tests` checks `abilities.json` (fields per kind, loadout ids exist, every cost affordable).
 `godot --headless --path . --fixed-fps 60 -s tools/ability_sim.gd` checks Blood gain and decay, Wave of Blood's radius,
 cost and cooldown, the plague's total damage, the clot piercing two enemies and stopping at its range, that pulses never
-interrupt, and that a clot in flight is cleared on a room change. `tools/ability_shots.gd` (needs a renderer) saves
-screenshots of the HUD, a clot in flight, an infected enemy and the wave.
+interrupt, hold-to-aim through real input (the lane shows along the aim, nothing fires until release, the lane hides if
+Blood runs short), and that a clot in flight is cleared on a room change. `tools/ability_shots.gd` (needs a renderer) saves
+screenshots of the HUD, the aim lane, a clot in flight, an infected enemy and the wave.
 
 ## Open
 
-- The balance bot does not use abilities yet, so bot win rates do not include them.
+- The balance bot casts since 0.6.2 (see `BALANCE.md`); it throws Blood Plague as a quick tap with perfect aim.
+- No cancel for an aimed Blood Plague. If needed: pressing the other ability or the dash cancels, or a dedicated button.
 - No dedicated sounds (both reuse the swing sound) and no art beyond the clot glow and the floor ring.
 - Numbers are a first guess: tune from your runs (`abilities_used` in the run log).

@@ -118,6 +118,41 @@ func _run() -> void:
 	cultist.take_damage(1.0, Vector2.RIGHT, 0.0)
 	_check("(a normal hit still does, on an interruptible enemy)", cultist.state != EnemyActor.State.ATTACK)
 
+	# Hold to aim: holding the button shows the lane and fires nothing; letting go fires along the aim.
+	_clear(slice)
+	hero.global_position = Vector3.ZERO
+	hero.set("_mouse_aiming", false)
+	hero.aim = Vector2.LEFT
+	blood.value = 100.0
+	ab.cooldowns[0] = 0.0
+	await process_frame  # press at the start of a frame, before the hero reads input (or "just pressed" is missed)
+	Input.action_press(&"ability_1")
+	await create_timer(0.3).timeout
+	var lane: MeshInstance3D = ab.get("_lane")
+	_check("holding Blood Plague shows its aim lane", is_instance_valid(lane) and lane.visible)
+	_check("along the aim", is_instance_valid(lane) and lane.global_transform.basis.y.dot(Vector3.RIGHT) > 0.99)
+	_check("and fires nothing yet", get_nodes_in_group(&"hero_shots").is_empty() and is_zero_approx(ab.cooldowns[0]))
+	Input.action_release(&"ability_1")
+	await process_frame
+	await process_frame
+	_check("releasing fires it", get_nodes_in_group(&"hero_shots").size() == 1 and ab.cooldowns[0] > 0.0)
+	_check("and hides the lane", not lane.visible)
+	for shot in get_nodes_in_group(&"hero_shots"):
+		shot.free()
+	ab.cooldowns[0] = 0.0
+	await process_frame
+	Input.action_press(&"ability_1")
+	await process_frame
+	await process_frame
+	_check("(aiming again)", lane.visible)
+	blood.value = 0.0
+	await process_frame
+	_check("the lane hides if Blood runs short while aiming", not lane.visible)
+	Input.action_release(&"ability_1")
+	await process_frame
+	await process_frame
+	_check("and the release fires nothing", get_nodes_in_group(&"hero_shots").is_empty())
+
 	blood.value = 100.0
 	ab.cooldowns[0] = 0.0
 	slice.use_ability(0, Vector2.LEFT)

@@ -54,7 +54,7 @@ chosen before a run; the pool grows through the Training Yard (see section 7).
 | Ability | Status | Effect |
 |---|---|---|
 | Wave of Blood | starter, built | Circular burst that damages everything in a small radius around you. The "surrounded" answer. |
-| Blood Plague | starter, built | Medium-size, short-range projectile that pierces, infecting every enemy in its path with damage over time. The only ranged tool; infect a Witness, then break line of sight. |
+| Blood Plague | starter, built | Skill shot (hold to aim, release to throw): a medium-size, short-range projectile that pierces, infecting every enemy in its path with damage over time. The only ranged tool; infect a Witness, then break line of sight. |
 | Feral Thirst | Training Yard | Timed buff (not a toggle): basic attacks leech health for a few seconds. No healing cap; the timer and attack speed bound it. Leech counts once per swing (strongest hit), not per enemy, so packs do not multiply it (decided; revisit if it feels weak). |
 | Blood Price | Training Yard | Pay health instead of Blood for a heavy, slow strike. |
 | Hemorrhage | Training Yard | Detonate every Blood Plague infection at once. |

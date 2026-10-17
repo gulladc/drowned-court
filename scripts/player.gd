@@ -46,6 +46,7 @@ var _arc_flash := 0.0
 var _arc_vis := 0.0
 var _arc_hint := 0.0
 var _last_aim := Vector2.RIGHT
+var _aiming := -1  # slot of the hold-to-aim ability whose button is held, or -1
 
 
 func setup(p_world: Node3D, p_camera: Camera3D, p_stats: Dictionary) -> void:
@@ -106,6 +107,7 @@ func _process(delta: float) -> void:
 			_tick_attack(delta)
 		State.DASH:
 			_tick_dash(delta)
+	_hold_aim()
 	_apply_knock(delta)
 	_update_visuals()
 
@@ -224,11 +226,31 @@ func _tick_attack(delta: float) -> void:
 		state = State.FREE
 
 
-## Abilities are instant: they fire along the current aim without stopping movement or the swing (not mid-dash).
+## Abilities never stop movement or the swing (not mid-dash). Most fire on the press along the current aim; a
+## hold-to-aim one (Blood Plague) shows its path while held and fires on release (see _hold_aim).
 func _try_abilities() -> void:
 	for slot in ABILITY_ACTIONS.size():
-		if Input.is_action_just_pressed(ABILITY_ACTIONS[slot]):
+		if slot == _aiming or not Input.is_action_just_pressed(ABILITY_ACTIONS[slot]):
+			continue
+		if world.aim_ability(slot, aim):
+			_aiming = slot
+		else:
 			world.use_ability(slot, aim)
+
+
+## Keeps a held ability's lane on the current aim, through a dash too; on release it fires, or right after the dash
+## if released mid-dash. If Blood runs short while aiming the lane hides and the release does nothing.
+func _hold_aim() -> void:
+	if _aiming < 0:
+		return
+	if Input.is_action_pressed(ABILITY_ACTIONS[_aiming]):
+		world.aim_ability(_aiming, aim)
+		return
+	if state == State.DASH:
+		return
+	world.aim_ability(-1, aim)
+	world.use_ability(_aiming, aim)
+	_aiming = -1
 
 
 func _start_dash(move: Vector2) -> void:
@@ -312,6 +334,8 @@ func take_damage(amount: float, from: Vector3, knockback: float) -> bool:
 	health_changed.emit(health, max_health)
 	if health <= 0.0:
 		state = State.DEAD
+		_aiming = -1
+		world.aim_ability(-1, aim)
 		if _aim_marker != null:
 			_aim_marker.visible = false
 		_end_bats()

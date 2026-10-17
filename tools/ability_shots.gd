@@ -1,8 +1,8 @@
 extends SceneTree
 ## Visual check for Blood and the starter abilities. Needs a renderer (not --headless):
 ##   godot --path . -s tools/ability_shots.gd -- /tmp/ability
-## Puts the hero among a few frozen enemies with full Blood, then saves: the HUD at rest, a Blood Plague clot in
-## flight, an infected enemy, and Wave of Blood at full size.
+## Puts the hero among a few frozen enemies with full Blood, then saves: the HUD at rest, Blood Plague's aim lane
+## (toward the Drowned Thing, then down-left), a clot in flight, an infected enemy, and Wave of Blood at full size.
 
 var _out := "/tmp/ability"
 
@@ -45,6 +45,11 @@ func _run() -> void:
 	await _shot("hud")
 	slice.abilities.blood.value = 100.0
 
+	slice.aim_ability(0, Vector2.RIGHT)
+	await _shot("plague_aim")
+	slice.aim_ability(0, Vector2(-1.0, 0.6).normalized())
+	await _shot("plague_aim_diag")
+	slice.aim_ability(-1, Vector2.RIGHT)
 	slice.use_ability(0, Vector2.RIGHT)  # Blood Plague toward the Drowned Thing
 	await create_timer(0.15).timeout
 	await _shot("plague_flight")

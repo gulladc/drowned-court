@@ -109,8 +109,8 @@ func _ready() -> void:
 	abilities.setup(self, SpriteFactory.load_json("res://data/abilities.json"))
 	abilities.used.connect(func(id: String) -> void: run_log.ability_used(id))
 	help_label.text = (
-		"WASD move   mouse aim   click/J attack   Space dash   Q/right click, E abilities   Esc pause   "
-		+ "(pad: sticks move/aim, X attack, A dash, B/Y abilities, Start pause)")
+		"WASD move   mouse aim   click/J attack   Space dash   hold Q/right click, E abilities   Esc pause   "
+		+ "(pad: sticks move/aim, X attack, A dash, hold B, Y abilities, Start pause)")
 	_base_max_health = hero.max_health
 	_base_dash_cd = hero.dash_cooldown_max
 	_build_hud()
@@ -230,6 +230,16 @@ func use_ability(slot: int, aim: Vector2) -> bool:
 	if _hero_dead or _transitioning:
 		return false
 	return abilities.use(slot, hero.global_position, aim)
+
+
+## Called by the player when an ability button goes down and every frame while it is held; slot -1 hides the aim
+## lane. Returns whether `slot` is a hold-to-aim ability that could fire now (so the lane is showing); the player
+## fires an ability that returns false on the press, as before.
+func aim_ability(slot: int, aim: Vector2) -> bool:
+	if slot < 0 or _hero_dead or _transitioning:
+		abilities.hide_aim()
+		return false
+	return abilities.show_aim(slot, hero.global_position, aim)
 
 
 ## Everything that scales the hero's damage right now: pacts, the sanity bonus, the insane-damage pact (not crits).

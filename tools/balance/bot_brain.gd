@@ -3,11 +3,13 @@ extends Node
 ## telegraphed attack or hazard. It fights in melee range, dashes through attacks just before they land, steps away
 ## from hazards, grabs potions when hurt, and walks to the door when the room is clear. Unless run with
 ## abilities=off it also casts: Wave of Blood when crowded, Blood Plague down a line of enemies or at a distant
-## Witness or boss (see _plan_cast).
+## Witness or boss (see _plan_cast). Blood Plague is a quick tap: pressed, then released two frames later, aim held.
 
 var bot: SceneTree
 var _pressed := {}
 var _cast_aim := Vector2.ZERO  # set by _plan_cast when this frame's cast needs a particular aim
+var _held_aim := Vector2.ZERO  # Blood Plague fires on release: keep its aim until the button is up
+var _held_frames := 0
 var _rolled := {}
 var _stuck_t := 0.0
 var _stuck_pos := Vector3.ZERO
@@ -44,7 +46,12 @@ func _process(delta: float) -> void:
 		_retreat = true
 	elif hp_frac > 0.5:
 		_retreat = false
-	var casting := _plan_cast(slice, hero, hpos, living, reach)
+	var casting := true
+	if _held_frames > 0:  # a Blood Plague is still held: keep aiming it, cast nothing else
+		_held_frames -= 1
+		_cast_aim = _held_aim
+	else:
+		casting = _plan_cast(slice, hero, hpos, living, reach)
 	if target != null:
 		var tpos := Vector2(target.global_position.x, target.global_position.z)
 		var to := tpos - hpos
@@ -172,6 +179,8 @@ func _plan_cast(slice: Node3D, hero: Node3D, hpos: Vector2, living: Array, reach
 				best_dir = dir
 		if best_score >= 2:
 			_cast_aim = best_dir
+			_held_aim = best_dir
+			_held_frames = 3
 			_tap(&"ability_1")
 			return true
 	return false

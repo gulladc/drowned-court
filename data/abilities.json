@@ -15,6 +15,7 @@
 			"name": "Blood Plague",
 			"description": "Hurl a clot of sick blood a short way. It passes through every enemy in its path, and each one rots for a few seconds.",
 			"kind": "projectile",
+			"aim": "hold",
 			"cost": 25,
 			"cooldown": 2.5,
 			"speed": 11.0,

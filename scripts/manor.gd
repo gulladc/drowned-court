@@ -103,6 +103,10 @@ func use_ability(_slot: int, _aim: Vector2) -> bool:
 	return false
 
 
+func aim_ability(_slot: int, _aim: Vector2) -> bool:
+	return false
+
+
 ## Where the hero stands on arriving: just inside the door they came through.
 func _spawn_point() -> Vector3:
 	if area != HALL:

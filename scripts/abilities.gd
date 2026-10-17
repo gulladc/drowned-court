@@ -14,12 +14,16 @@ const Sfx := preload("res://scripts/sfx.gd")
 const BLOOD_COLOR := Color(0.75, 0.05, 0.1)
 const HIT_COLOR := Color(1.0, 0.35, 0.4)
 const PLAGUE_COLOR := Color(0.85, 0.45, 0.55)
+const LANE_COLOR := Color(0.7, 0.05, 0.1)
+const LANE_SHADER := "res://assets/shaders/gaze_line.gdshader"
+const LANE_STEP := 0.2  # how finely the aim lane is traced for pillars and walls
 
 var blood := BloodMeter.new()
 var defs: Dictionary = {}  # ability id -> definition
 var loadout: Array[String] = []  # ability id per slot (slot 0 = ability_1, slot 1 = ability_2)
 var cooldowns: Array[float] = []
 var _world: Node3D
+var _lane: MeshInstance3D  # the hold-to-aim floor lane (see show_aim)
 
 
 func setup(world: Node3D, data: Dictionary) -> void:
@@ -56,6 +60,40 @@ func ready_fraction(slot: int) -> float:
 func can_use(slot: int) -> bool:
 	var def := slot_def(slot)
 	return not def.is_empty() and cooldowns[slot] <= 0.0 and blood.can_spend(float(def["cost"]))
+
+
+## Whether the ability in `slot` is aimed by holding its button and fires on release ("aim": "hold" in the JSON).
+func holds_to_aim(slot: int) -> bool:
+	return str(slot_def(slot).get("aim", "")) == "hold"
+
+
+## While a hold-to-aim button is held: shows the shot's path on the floor from `origin` along `aim`, cut short where a
+## pillar or wall would pop it. Shown only while the ability could fire; returns whether it is shown.
+func show_aim(slot: int, origin: Vector3, aim: Vector2) -> bool:
+	if not holds_to_aim(slot) or not can_use(slot) or aim.length() < 0.01:
+		hide_aim()
+		return false
+	var def := slot_def(slot)
+	if not is_instance_valid(_lane):
+		_lane = _make_lane()
+	var dir := Vector3(aim.x, 0.0, aim.y).normalized()
+	var start := Vector3(origin.x, 0.05, origin.z) + dir * 0.6
+	var length := _clear_length(start, dir, float(def["range"]))
+	var width := float(def["size"]) * 2.0
+	(_lane.mesh as QuadMesh).size = Vector2(width, length)
+	# Flat on the floor, local X across the lane and local Y along it. The shader's chevrons point toward -Y, so -Y
+	# runs out to the end of the range.
+	_lane.global_transform = Transform3D(Basis(-dir.cross(Vector3.UP), -dir, Vector3.UP), start + dir * length * 0.5)
+	var mat := _lane.material_override as ShaderMaterial
+	mat.set_shader_parameter("half_width", width * 0.5)
+	mat.set_shader_parameter("line_length", length)
+	_lane.visible = true
+	return true
+
+
+func hide_aim() -> void:
+	if is_instance_valid(_lane):
+		_lane.visible = false
 
 
 ## Fires the ability in `slot` from `origin` toward `aim` (floor-plane x, z). Returns whether it fired.
@@ -120,7 +158,7 @@ func _burst(def: Dictionary, origin: Vector3) -> void:
 	_spawn_ring(origin, radius)
 
 
-## Blood Plague: a clot that infects the first enemy it touches.
+## Blood Plague: a clot that pierces and infects every enemy it passes through.
 func _projectile(def: Dictionary, origin: Vector3, aim: Vector2) -> void:
 	var dir := Vector3(aim.x, 0.0, aim.y).normalized()
 	var shot: Node3D = BloodPlague.new()
@@ -153,3 +191,35 @@ func _spawn_ring(origin: Vector3, radius: float) -> void:
 	tween.tween_method(func(a: float) -> void: mat.set_shader_parameter("edge_alpha", a), 1.0, 0.0, 0.35)
 	tween.tween_method(func(f: float) -> void: mat.set_shader_parameter("fill_strength", f), 0.6, 0.0, 0.35)
 	tween.chain().tween_callback(root.queue_free)
+
+
+## How far a shot from `start` along `dir` flies before a pillar or the floor's edge pops it (at most `reach`).
+func _clear_length(start: Vector3, dir: Vector3, reach: float) -> float:
+	var d := LANE_STEP
+	while d < reach:
+		var p := start + dir * d
+		if not _world.is_on_floor(p, -0.3):
+			return maxf(d - LANE_STEP, LANE_STEP)
+		for pillar: Vector3 in _world.pillars:
+			if Vector2(p.x - pillar.x, p.z - pillar.z).length() < _world.PILLAR_RADIUS:
+				return d
+		d += LANE_STEP
+	return reach
+
+
+## The aim lane: a flat ribbon with the Witness stare's look (chevrons running outward), in Blood red.
+func _make_lane() -> MeshInstance3D:
+	var lane := MeshInstance3D.new()
+	lane.mesh = QuadMesh.new()
+	var mat := ShaderMaterial.new()
+	mat.shader = load(LANE_SHADER) as Shader
+	mat.set_shader_parameter("tint", LANE_COLOR)
+	mat.set_shader_parameter("charge", 0.0)
+	mat.set_shader_parameter("lock_white", 0.0)  # keep the chevrons blood red, not white-hot
+	mat.set_shader_parameter("pixel_size", 1.0 / SpriteFactory.PIXELS_PER_METER)
+	mat.render_priority = 5
+	lane.material_override = mat
+	lane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lane.visible = false
+	_world.add_child(lane)
+	return lane
