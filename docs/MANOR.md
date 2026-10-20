@@ -66,20 +66,42 @@ by the cellar door shows the current loadout. The run log records `loadout`.
 The Library holds back six of the twelve pacts. They start locked and the Sanctum never offers them. The six pacts that
 start unlocked cover all three patrons.
 
-## The hub and the rooms
+## The hub and the rooms (open plan, branch `manor-open`)
 
-`scenes/manor.tscn` + `scripts/manor.gd`, built on `style_test.gd` for the look. Each upgrade is **its own room**, not a station
-in a hall. The north wall has five doors, 3.5 m apart: Library, Chapel, Crypt, Training Yard, cellar (`CELLAR_X`), which
-fills it. The great hall is the entrance: it holds a door per room along the north wall (the glow and the floor label show
-ruined / tier N of M / restored, and standing near one shows the next tier's cost) plus the cellar door, which starts a run.
-Walking into a room's door loads that room: the same scene with Engine metadata `manor_area` set to the room id (`hall` is
-the default), so there is one script and one scene file. Inside, the furnishing (`manor_station.gd`: shelf, altar or tomb,
-plus rug, pews, side shelves or sarcophagi) starts under a dust sheet; stand by it and press **E / pad Y** for the restore screen
-(`manor_menu.gd`). Restoring brightens and warms the room and lights a candle per tier, and its hall door warms to match. Each
-room has its own ambient tint. A glowing threshold at the south end of the room returns you to the hall, at that room's door (a door frame there would hide the hero). A run's result
-screen and the pause menu lead to the hall ("Return to the Manor"). All of it is placeholder 3D primitives and needs art.
-Adding a room = a JSON entry with a `door_x` (doors need 3.5 m between them and the north wall is now full: the next
-room, the Servants' quarters, needs a second wall of doors or a wider hall) and, for a new kind, dressing in `manor_station.gd`.
+`scenes/manor.tscn` + `scripts/manor.gd`, built on `style_test.gd` for the look. Above ground the Manor is **one open
+floor plan** (the user's sketch, Oct 2026) instead of a hall with a wall of doors: rooms flow into each other.
+
+```
+  LIBRARY  |  .  CELLAR STAIRS (descend)  .  |   TRAINING YARD
+           =                                 =   (Blood Basin)
+  ---------|          GREAT HALL             |----------------
+           |                                 >>> CRYPT STAIRS (down)
+  CHAPEL   =                                 |
+           |                                 #  SERVANTS' QUARTERS (sealed: fallen beams)
+```
+
+- `data/manor_layout.json` holds the plan: area rects (one cell = 1 m; areas one cell apart, that cell becomes wall),
+  openings (walkable rects bridging the gap; `blocked` ones get a barricade), stairs (walkable rects with a trigger and a
+  `down` direction), each room's furnishing spot, the Basin, candle spots and the arrival points per stairs.
+- `scripts/manor_map.gd` builds it: a walkable grid (collision slides along walls), a floor cut away outside the plan and
+  over the stairs, and the walls. **Walls are cut-aways**: a wall block is only as tall as the blocked ground north of it
+  allows (`tan 50` per cell of it, 0.5 to 4 m), so from the tilted camera no wall hides floor. Outer north walls stand
+  full height, dividers between rooms are knee-high, all with a pale stone cap so they read as walls. Stairs are steps
+  going down into the dark with a coloured light at the bottom.
+- The camera follows the hero, clamped to the plan's edges. Walking into a room names it (and its tier); there are no
+  doors to announce it.
+- Each room's furnishing (`manor_station.gd`) stands in its area at scale 1.0, under a dust sheet until restored; stand by
+  it and press **E / pad Y** for the restore screen (`manor_menu.gd`). Restoring warms its light and lights a candle per
+  tier. Each room has a tinted light of its own.
+- **Stairs instead of doors** for what lies below: the Crypt stairs (east side of the hall) load the Crypt, a separate
+  area (the same scene with Engine metadata `manor_area` = `crypt`; `underground` in the layout); the glowing circle there
+  leads back up, to the top of the stairs. The cellar stairs (north wall) start a run; a run's result screen and the pause
+  menu bring you back up them.
+- The Servants' quarters are drawn (dark floor, walls) but sealed by fallen beams until that room is built: an area with
+  no `room` is sealed.
+- Adding a room above ground = a `manor.json` entry plus an area in the layout with `room`, `station` and an opening to
+  the hall (and dressing in `manor_station.gd` for a new kind). Below ground = an `underground` id plus stairs.
+- All of it is placeholder 3D primitives and needs art.
 
 ## First numbers (bot, 60 runs each, random pacts)
 

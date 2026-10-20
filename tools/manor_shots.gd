@@ -38,13 +38,17 @@ func _run() -> void:
 	Engine.set_meta(&"meta_tiers", {"library": 1, "chapel": 0, "crypt": 3})
 	var manor: Node3D = await _scene(area)
 	await _shot(area)
-	if area == "hall":
-		manor.hero.global_position = Vector3(-5.2, 0.0, -3.4)
-		await create_timer(0.6).timeout
-		await _shot("hall_near_library")
-		manor.hero.global_position = Vector3(6.2, 0.0, -3.4)
-		await create_timer(0.6).timeout
-		await _shot("hall_near_cellar")
+	if area == "hall":  # walk the open plan: one shot per spot, camera snapped to the hero
+		var spots := {
+			"hall_library_opening": Vector3(-5.0, 0.0, -4.5), "library": Vector3(-11.5, 0.0, -4.0),
+			"chapel": Vector3(-11.0, 0.0, 5.0), "yard": Vector3(10.0, 0.0, -6.5),
+			"crypt_stairs": Vector3(4.5, 0.0, 0.5), "cellar_stairs": Vector3(-0.5, 0.0, -5.5),
+			"servants": Vector3(4.5, 0.0, 6.0)}
+		for key: String in spots:
+			manor.hero.global_position = spots[key]
+			manor._snap_camera()
+			await create_timer(0.6).timeout
+			await _shot(key)
 	else:
 		manor._menu.open(manor.meta.room_def(area), manor.meta)
 		await create_timer(0.4).timeout

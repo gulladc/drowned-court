@@ -129,7 +129,6 @@ class DataTests(unittest.TestCase):
             self.assertNotIn(room["id"], ids)
             ids.add(room["id"])
             self.assertIn(room["kind"], ("shelf", "altar", "tomb", "yard"))
-            self.assertIsInstance(room["door_x"], (int, float))
             costs = [t["cost"] for t in room["tiers"]]
             self.assertEqual(costs, sorted(costs), room["id"])  # each tier costs at least as much as the last
             for t in room["tiers"]:
@@ -147,9 +146,7 @@ class DataTests(unittest.TestCase):
         self.assertEqual(len(taught), len(set(taught)))  # and an ability taught once
         total = sum(t["cost"] for r in manor["rooms"] for t in r["tiers"])
         self.assertGreaterEqual(total, 3500)  # pacing: ~140 coin per winning run, so 25+ runs for what is built
-        xs = sorted(r["door_x"] for r in manor["rooms"])
-        for a, b in zip(xs, xs[1:]):
-            self.assertGreaterEqual(b - a, 3.5)  # doors in the hall must not overlap
+        self._check_layout(ids)
         start = pact_ids - set(unlocked)
         self.assertGreaterEqual(len(start), 6)  # enough to fill a Sanctum offer of three with some choice
         patrons = {}
@@ -284,6 +281,31 @@ class DataTests(unittest.TestCase):
             self.assertGreaterEqual(a["echo_delay"], 0.8)
         self.assertIn("afterimage", hollow)
         self.assertLess(hollow["tint"][0] + hollow["tint"][1], hollow["tint"][2])  # violet-dominant
+
+    def _check_layout(self, room_ids):
+        """manor_layout.json: every room is placed once, furnishings sit inside their area, spawns stand on floor."""
+        lay = load(ROOT / "data" / "manor_layout.json")
+        placed = [a["room"] for a in lay["areas"] if "room" in a] + lay["underground"]
+        self.assertEqual(sorted(placed), sorted(room_ids))
+
+        def inside(rect, x, z):
+            return rect[0] <= x < rect[2] and rect[1] <= z < rect[3]
+
+        sealed = {a["id"] for a in lay["areas"] if "room" not in a and a["id"] != "hall"}
+        walk = [a["rect"] for a in lay["areas"] if a["id"] not in sealed]
+        walk += [o["rect"] for o in lay["openings"] if "blocked" not in o] + [s["rect"] for s in lay["stairs"]]
+        for a in lay["areas"]:
+            for key in ("station", "basin"):
+                if key in a:
+                    self.assertTrue(inside(a["rect"], *a[key]), (a["id"], key))
+        for name, (x, z) in lay["spawn"].items():
+            self.assertTrue(any(inside(r, x, z) for r in walk), name)
+        for s in lay["stairs"]:
+            t, r = s["trigger"], s["rect"]
+            self.assertTrue(r[0] <= t[0] and r[1] <= t[1] and t[2] <= r[2] and t[3] <= r[3], s["id"])
+            self.assertIn(s["down"], ("north", "east"))
+        self.assertIn("cellar", {s["id"] for s in lay["stairs"]})
+        self.assertTrue(set(lay["underground"]) <= {s["id"] for s in lay["stairs"]})  # stairs lead to each
 
     def test_abilities(self):
         a = load(ROOT / "data" / "abilities.json")

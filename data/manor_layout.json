@@ -1,0 +1,24 @@
+{
+	"_doc": "The Manor's floor plan, read by scripts/manor_map.gd (see docs/MANOR.md). One cell is one metre. Rects are [x0, z0, x1, z1] in cells, end exclusive; +z is toward the camera (south). Areas sit one cell apart: that cell becomes wall, and an opening is a walkable rect bridging it. Stairs are walkable rects whose trigger leads elsewhere.",
+	"areas": [
+		{"id": "hall", "name": "The Great Hall", "rect": [-6, -7, 6, 8],
+			"candles": [[0.15, 0.0], [0.85, 0.0], [0.04, 5.0], [0.96, 4.0], [0.04, 11.0], [0.96, 11.5], [0.5, 13.6]]},
+		{"id": "library", "name": "The Library", "rect": [-16, -9, -7, -1], "room": "library", "station": [-11.5, -7.2]},
+		{"id": "chapel", "name": "The Chapel", "rect": [-16, 0, -7, 8], "room": "chapel", "station": [-11.5, 1.4]},
+		{"id": "training_yard", "name": "The Training Yard", "rect": [7, -13, 19, -4], "room": "training_yard",
+			"station": [12.5, -10.8], "basin": [9.0, -7.0]},
+		{"id": "servants", "name": "The Servants' Quarters", "rect": [7, 4, 18, 13]}
+	],
+	"openings": [
+		{"rect": [-7, -6, -6, -3]},
+		{"rect": [-7, 2, -6, 5]},
+		{"rect": [6, -7, 7, -4]},
+		{"rect": [6, 5, 7, 8], "blocked": "THE SERVANTS' QUARTERS\ncollapsed"}
+	],
+	"stairs": [
+		{"id": "cellar", "label": "THE CELLAR\ndescend", "rect": [-2, -11, 1, -7], "down": "north", "trigger": [-2, -11, 1, -9]},
+		{"id": "crypt", "label": "THE CRYPT", "rect": [6, -1, 10, 2], "down": "east", "trigger": [8, -1, 10, 2]}
+	],
+	"spawn": {"start": [0.0, 3.0], "cellar": [-0.5, -5.0], "crypt": [4.5, 0.5]},
+	"underground": ["crypt"]
+}

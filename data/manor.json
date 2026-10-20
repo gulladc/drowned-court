@@ -40,8 +40,7 @@
           "effects": {},
           "note": "Someone bound their own name into the oldest volume, over another name scratched out."
         }
-      ],
-      "door_x": -7.0
+      ]
     },
     {
       "id": "chapel",
@@ -76,8 +75,7 @@
           },
           "note": "The bell rope is still wet."
         }
-      ],
-      "door_x": -3.5
+      ]
     },
     {
       "id": "crypt",
@@ -113,8 +111,7 @@
           },
           "note": "A shrine to the one who was not buried here."
         }
-      ],
-      "door_x": 0.0
+      ]
     },
     {
       "id": "training_yard",
@@ -152,8 +149,7 @@
           "effects": {},
           "note": "The master's own sword is missing from the rack. The hooks are rusted shut around nothing."
         }
-      ],
-      "door_x": 3.5
+      ]
     }
   ]
 }

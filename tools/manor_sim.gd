@@ -19,6 +19,22 @@ func _check(label: String, ok: bool) -> void:
 		_fails += 1
 
 
+## Holds a direction for `frames` frames through the real input path and returns where the hero ended up.
+func _walk(manor: Node3D, dir: Vector2, frames: int) -> Vector3:
+	var x_action := &"move_right" if dir.x > 0.0 else &"move_left"
+	var z_action := &"move_down" if dir.y > 0.0 else &"move_up"
+	if dir.x != 0.0:
+		Input.action_press(x_action)
+	if dir.y != 0.0:
+		Input.action_press(z_action)
+	for i in frames:
+		await process_frame
+	Input.action_release(x_action)
+	Input.action_release(z_action)
+	await process_frame
+	return manor.hero.global_position
+
+
 func _run() -> void:
 	# --- save, restore, load -------------------------------------------------------------------------------------
 	var path := "user://manor_sim_save.json"
@@ -120,12 +136,21 @@ func _run() -> void:
 	await create_timer(0.8).timeout
 	var manor: Node3D = current_scene
 	_check("the Manor is the scene after changing to it", manor != null and manor.name == "Manor")
-	_check("the hall has a door per room plus the cellar", manor._doors.size() == 5 and manor.stations.is_empty())
-	manor.hero.global_position = Vector3(3.5, 0.0, -5.0)  # into the Training Yard door
-	await create_timer(1.5).timeout
-	manor = current_scene
-	_check("the Yard door opens the Training Yard", manor.area == "training_yard" and manor.stations.size() == 2)
-	manor.hero.global_position = manor.BASIN_AT + Vector3(0.0, 0.0, 1.2)
+	_check("the open hall holds every room above ground plus the Blood Basin", manor.stations.size() == 4)
+	manor.hero.global_position = Vector3(-5.0, 0.0, -4.5)
+	await process_frame
+	var reached := await _walk(manor, Vector2.LEFT, 120)
+	_check("the hall opens into the Library (walked to x %.1f)" % reached.x, reached.x < -8.0)
+	manor.hero.global_position = Vector3(-5.0, 0.0, -1.5)  # between the Library and Chapel openings
+	await process_frame
+	reached = await _walk(manor, Vector2.LEFT, 60)
+	_check("but the wall between the openings stops you (x %.1f)" % reached.x, reached.x > -6.7)
+	manor.hero.global_position = Vector3(0.0, 0.0, 6.5)
+	await process_frame
+	reached = await _walk(manor, Vector2.RIGHT, 120)
+	_check("the Servants' quarters are sealed by fallen beams (x %.1f)" % reached.x, reached.x < 6.0)
+	var basin: Node3D = manor.stations[manor.stations.size() - 1]
+	manor.hero.global_position = basin.position + Vector3(0.0, 0.0, 1.2)
 	await process_frame
 	Input.action_press(&"interact")
 	await process_frame
@@ -137,26 +162,23 @@ func _run() -> void:
 	manor._loadout_menu.close()
 	await process_frame
 	await process_frame
-	manor.hero.global_position = Vector3(0.0, 0.0, 5.0)  # back to the hall
+	manor.hero.global_position = Vector3(8.6, 0.0, 0.5)  # down the Crypt stairs
 	await create_timer(1.5).timeout
 	manor = current_scene
-	manor.hero.global_position = Vector3(-7.0, 0.0, -5.0)  # into the Library door
+	_check("the Crypt stairs lead down to the Crypt", manor.area == "crypt" and manor.stations.size() == 1)
+	manor.hero.global_position = Vector3(0.0, 0.0, 5.0)  # onto the way back up
 	await create_timer(1.5).timeout
 	manor = current_scene
-	_check("the Library door opens the Library room", manor.area == "library" and manor.stations.size() == 1)
-	_check("the Library holds only its own furnishing", manor.stations[0].room_id == "library")
-	manor.hero.global_position = Vector3(0.0, 0.0, 5.0)  # onto the way back
+	_check("the way back up returns to the hall", manor.area == "hall")
+	_check("you arrive at the top of the Crypt stairs", manor.hero.global_position.distance_to(Vector3(4.5, 0, 0.5)) < 0.6)
+	manor.hero.global_position = Vector3(-0.5, 0.0, -10.0)  # down the cellar stairs
 	await create_timer(1.5).timeout
-	manor = current_scene
-	_check("the way back returns to the hall", manor.area == "hall")
-	_check("you arrive at the door you left", absf(manor.hero.global_position.x + 7.0) < 0.5)
-	manor.hero.global_position = Vector3(7.0, 0.0, -5.0)  # into the cellar door
-	await create_timer(1.5).timeout
-	_check("walking into the cellar door starts a run", current_scene != null and current_scene.name == "Slice")
+	_check("the cellar stairs start a run", current_scene != null and current_scene.name == "Slice")
 	current_scene.menus._to_manor()
 	await create_timer(0.8).timeout
 	_check("the result screen leads back to the Manor", current_scene != null and current_scene.name == "Manor")
 
+	_check("and you come back up the cellar stairs", current_scene.hero.global_position.z < -4.0)
 	Engine.remove_meta(&"meta_tiers")
 	print("manor sim: ", "ALL PASSED" if _fails == 0 else "%d FAILED" % _fails)
 	quit(_fails)
