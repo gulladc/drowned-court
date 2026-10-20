@@ -201,8 +201,9 @@ class DataTests(unittest.TestCase):
             if "shrine" in room:
                 shrines += 1
                 self.assertEqual(len(room["shrine"]), 2)
-                self.assertLessEqual(abs(room["shrine"][0]), 6.5)  # inside the 16 x 12 room, clear of the walls
-                self.assertLessEqual(abs(room["shrine"][1]), 4.5)
+                w, h = room.get("size", [16, 12])  # inside the room (16 x 12 unless it says), clear of the walls
+                self.assertLessEqual(abs(room["shrine"][0]), w / 2 - 1.5)
+                self.assertLessEqual(abs(room["shrine"][1]), h / 2 - 1.5)
             witnesses += sum(wave.get("pale_watcher", 0) for wave in room["waves"])
         self.assertGreaterEqual(shrines, 1)
         self.assertGreaterEqual(witnesses, 1)

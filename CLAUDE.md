@@ -39,6 +39,7 @@ godot --headless --path . --fixed-fps 60 -s tools/manor_sim.gd    # Manor save, 
 godot --headless --path . --fixed-fps 60 -s tools/ability_sim.gd  # Blood gain/decay, Wave of Blood, Blood Plague (docs/ABILITIES.md)
 godot --path . -s tools/ability_shots.gd -- /path/prefix          # screenshots of the ability HUD, clot, infection, wave (needs a renderer)
 python3 tools/make_manor_assets.py                         # cut raw/manor PixelLab art into Manor tiles, props, decals (docs/MANOR_ART.md)
+godot --path . -s tools/room_shots.gd -- /path/prefix 1        # a run room (index) from its corners: room size and the follow camera
 python3 tools/make_coin.py                                 # redraw the placeholder coin pickup
 gdparse scripts/*.gd && gdlint scripts                     # GDScript syntax and style (pip install gdtoolkit)
 godot --path . --import                                    # import assets (first time / after adding files)

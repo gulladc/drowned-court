@@ -6,6 +6,12 @@ A run is five rooms from `data/run.json`: three combat rooms, the Sanctum, the b
 ## Flow
 - `data/rooms/*.json`: per room an id, name, type (`combat`, `sanctum`, `boss`), `hero_start`, `pillars` and `waves`
   (each wave is `{enemy id: count}`; the next wave starts 1.5 s after the last enemy dies).
+- Optional `size: [w, h]` in metres (default 16 x 12). A room of another size rebuilds the floor, walls, candles (their
+  spots spread to fit, plus a second ring in a wide room) and haze on entry, and the camera follows the hero, stopping
+  at the walls (`CAM_VIEW` in slice.gd: it shows about 18 x 12 m). Enemies spawn where the camera shows them, 7 m+
+  from the hero. Test (Oct 2026): room 2, the Weeping Nave, is 22 x 16 with two rows of pillars; 60 bot runs each
+  were unchanged against the old room (73% vs 75% wins, same run time and damage taken). Screenshots:
+  `godot --path . -s tools/room_shots.gd -- /tmp/room 1`.
 - Clearing a room opens the door at the back wall (a glowing portal); walking into it fades to the next room.
 - Health carries over between rooms. The Sanctum heals 30% (`sanctum_heal_fraction`) and offers 3 random pacts.
 

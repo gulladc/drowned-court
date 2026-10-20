@@ -15,7 +15,7 @@ const Atmosphere := preload("res://scripts/atmosphere.gd")
 
 const TILE_PX := 32
 const PIXELS_PER_METER := 32.0  # one 32px tile is one meter
-const ROOM_W := 16
+const ROOM_W := 16  # the default room; a run room can set its own size (room_size)
 const ROOM_H := 12
 const WALL_HEIGHT := 4.0
 
@@ -46,6 +46,8 @@ var candle_lights: Array[OmniLight3D] = []
 var candle_base_energy: Array[float] = []
 var noise := FastNoiseLite.new()
 var atmo := Atmosphere.new()
+var room_size := Vector2(ROOM_W, ROOM_H)
+var room_root: Node3D  # the room's floor, walls, candles and haze, rebuilt when a room changes size
 
 var time := 0.0
 var attacking := false
@@ -117,8 +119,11 @@ func _load_image(path: String) -> Image:
 
 func _build_floor_and_walls() -> void:
 	# Floor texture: the seamless stone tile repeated, with decals scattered on top for variety.
+	if room_root == null:
+		room_root = Node3D.new()
+		add_child(room_root)
 	var floor_tile := _load_image("res://assets/tiles/floor_stone.png")
-	var floor_img := Image.create(ROOM_W * TILE_PX, ROOM_H * TILE_PX, false, Image.FORMAT_RGBA8)
+	var floor_img := Image.create(int(room_size.x) * TILE_PX, int(room_size.y) * TILE_PX, false, Image.FORMAT_RGBA8)
 	var step := floor_tile.get_width()
 	for y in range(0, floor_img.get_height(), step):
 		for x in range(0, floor_img.get_width(), step):
@@ -132,11 +137,11 @@ func _build_floor_and_walls() -> void:
 	floor_mat.roughness_texture = ImageTexture.create_from_image(rough_img)
 	floor_mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	var floor_mesh := PlaneMesh.new()
-	floor_mesh.size = Vector2(ROOM_W, ROOM_H)
+	floor_mesh.size = room_size
 	var floor_node := MeshInstance3D.new()
 	floor_node.mesh = floor_mesh
 	floor_node.material_override = floor_mat
-	add_child(floor_node)
+	room_root.add_child(floor_node)
 
 	# Walls: back and both sides, world-space triplanar brick at the same pixel density as the sprites.
 	var wall_img := _load_image("res://assets/tiles/wall_brick.png")
@@ -147,11 +152,11 @@ func _build_floor_and_walls() -> void:
 	wall_mat.uv1_world_triplanar = true
 	wall_mat.uv1_scale = Vector3.ONE * (PIXELS_PER_METER / float(wall_img.get_width()))
 	wall_mat.roughness = 0.9
-	var half_w := ROOM_W / 2.0
-	var half_h := ROOM_H / 2.0
-	_add_wall(Vector3(ROOM_W + 1.0, WALL_HEIGHT, 0.5), Vector3(0.0, WALL_HEIGHT / 2.0, -half_h - 0.25), wall_mat)
-	_add_wall(Vector3(0.5, WALL_HEIGHT, ROOM_H), Vector3(-half_w - 0.25, WALL_HEIGHT / 2.0, 0.0), wall_mat)
-	_add_wall(Vector3(0.5, WALL_HEIGHT, ROOM_H), Vector3(half_w + 0.25, WALL_HEIGHT / 2.0, 0.0), wall_mat)
+	var half_w := room_size.x / 2.0
+	var half_h := room_size.y / 2.0
+	_add_wall(Vector3(room_size.x + 1.0, WALL_HEIGHT, 0.5), Vector3(0.0, WALL_HEIGHT / 2.0, -half_h - 0.25), wall_mat)
+	_add_wall(Vector3(0.5, WALL_HEIGHT, room_size.y), Vector3(-half_w - 0.25, WALL_HEIGHT / 2.0, 0.0), wall_mat)
+	_add_wall(Vector3(0.5, WALL_HEIGHT, room_size.y), Vector3(half_w + 0.25, WALL_HEIGHT / 2.0, 0.0), wall_mat)
 
 
 func _add_wall(size: Vector3, pos: Vector3, mat: Material) -> void:
@@ -161,13 +166,13 @@ func _add_wall(size: Vector3, pos: Vector3, mat: Material) -> void:
 	node.mesh = box
 	node.material_override = mat
 	node.position = pos
-	add_child(node)
+	room_root.add_child(node)
 
 
 func _scatter_decals(floor_img: Image) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1234
-	var blood_center := Vector2(5.5, 6.5) * float(TILE_PX)
+	var blood_center := Vector2(5.5, 6.5) * float(TILE_PX) * room_size / Vector2(ROOM_W, ROOM_H)
 	# [decal name, how many, true = cluster around the blood spot instead of anywhere]
 	var plan := [["blood", 4, true], ["crack", 6, false], ["rubble", 3, false], ["pebbles", 5, false]]
 	for entry in plan:
@@ -198,8 +203,13 @@ func _build_pillars() -> void:
 
 func _build_props() -> void:
 	_build_pillars()
+	_build_candles_and_haze()
 
+
+## Candles (their default spots spread to fit the room's size), their spores, and the mist and silt over the room.
+func _build_candles_and_haze() -> void:
 	var candle_tex := load("res://assets/props/candle.png") as Texture2D
+	var stretch := room_size / Vector2(ROOM_W, ROOM_H)
 	var candle_spots := [
 		Vector3(-3.6, 0.0, -5.3),
 		Vector3(3.6, 0.0, -5.3),
@@ -207,25 +217,27 @@ func _build_props() -> void:
 		Vector3(6.0, 0.0, -1.0),
 		Vector3(-1.5, 0.0, 3.2),
 	]
+	if stretch.x > 1.2:  # a big room gets a second ring of candles nearer its corners
+		candle_spots += [Vector3(-6.5, 0.0, 4.2), Vector3(6.5, 0.0, 4.2), Vector3(0.0, 0.0, -2.0)]
 	var flames: Array[Vector3] = []
-	for p in candle_spots:
+	for spot: Vector3 in candle_spots:
+		var p := Vector3(spot.x * stretch.x, 0.0, spot.z * stretch.y)
 		var s := Sprite3D.new()
 		s.texture = candle_tex
 		var candle := SpriteFactory.stand_sprite(s, candle_tex.get_height(), false)  # unshaded: the flame must look lit
 		candle.position = p
-		add_child(candle)
+		room_root.add_child(candle)
 		var light := OmniLight3D.new()
 		light.position = p + Vector3(0.0, 0.95, 0.15)
 		light.light_color = Color(1.0, 0.62, 0.28)
 		light.shadow_enabled = true
 		candle_base_energy.append(atmo.style_candle(light))
-		add_child(light)
+		room_root.add_child(light)
 		candle_lights.append(light)
 		flames.append(light.position)
-	atmo.add_embers(self, flames)
-	var room := Vector2(ROOM_W, ROOM_H)
-	atmo.add_mist(self, room)
-	atmo.add_dust(self, room)
+	atmo.add_embers(room_root, flames)
+	atmo.add_mist(room_root, room_size)
+	atmo.add_dust(room_root, room_size)
 
 
 func _build_characters() -> void:
@@ -351,8 +363,8 @@ func _update_player(delta: float) -> void:
 	player_sprite.flip_h = facing == &"w"
 	var speed := MOVE_SPEED * (0.15 if attacking else 1.0)
 	var pos := player.position + Vector3(v.x, 0.0, v.y) * speed * delta
-	pos.x = clampf(pos.x, -ROOM_W / 2.0 + 1.0, ROOM_W / 2.0 - 1.0)
-	pos.z = clampf(pos.z, -ROOM_H / 2.0 + 0.8, ROOM_H / 2.0 - 0.8)
+	pos.x = clampf(pos.x, -room_size.x / 2.0 + 1.0, room_size.x / 2.0 - 1.0)
+	pos.z = clampf(pos.z, -room_size.y / 2.0 + 0.8, room_size.y / 2.0 - 0.8)
 	player.position = pos
 
 

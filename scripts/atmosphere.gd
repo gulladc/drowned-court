@@ -335,6 +335,13 @@ func update(delta: float) -> void:
 		_mist_mats[i].uv1_offset += Vector3(d.x, d.y, 0.0) * delta
 
 
+## Forgets the haze of a room that has been torn down (a run room rebuilt at another size).
+func forget_room() -> void:
+	_mist_mats.clear()
+	_mist_dirs.clear()
+	_extras = _extras.filter(func(n: Node) -> bool: return is_instance_valid(n) and not n.is_queued_for_deletion())
+
+
 ## Debug (F6): switch the mist, dust, embers and grade off and on to compare.
 func toggle_extras(env: Environment) -> void:
 	_extras_on = not _extras_on

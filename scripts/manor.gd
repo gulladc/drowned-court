@@ -161,8 +161,8 @@ func resolve(pos: Vector3, radius: float) -> Vector3:
 			if not map.circle_clear(p, radius):
 				p.z = from.z
 	else:
-		p.x = clampf(p.x, -ROOM_W / 2.0 + 0.8, ROOM_W / 2.0 - 0.8)
-		p.z = clampf(p.z, -ROOM_H / 2.0 + 0.6, ROOM_H / 2.0 - 0.6)
+		p.x = clampf(p.x, -room_size.x / 2.0 + 0.8, room_size.x / 2.0 - 0.8)
+		p.z = clampf(p.z, -room_size.y / 2.0 + 0.6, room_size.y / 2.0 - 0.6)
 	for s in stations:
 		var d := Vector2(p.x - s.position.x, p.z - s.position.z)
 		var min_d: float = radius + (s as Node3D).get("radius")

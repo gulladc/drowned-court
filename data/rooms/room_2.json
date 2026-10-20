@@ -2,22 +2,39 @@
   "id": "room_2",
   "name": "The Weeping Nave",
   "type": "combat",
+  "_size_doc": "Test of a bigger room (default 16 x 12 m): the floor, walls and candles are rebuilt at this size and the camera follows the hero.",
+  "size": [
+    22,
+    16
+  ],
   "hero_start": [
     0.0,
-    4.0
+    6.0
   ],
   "pillars": [
     [
-      -3.0,
+      -4.0,
+      -5.0
+    ],
+    [
+      4.0,
+      -5.0
+    ],
+    [
+      -4.0,
       -1.0
     ],
     [
-      3.0,
+      4.0,
       -1.0
     ],
     [
-      0.0,
-      -3.6
+      -4.0,
+      3.0
+    ],
+    [
+      4.0,
+      3.0
     ]
   ],
   "waves": [
@@ -32,7 +49,7 @@
     }
   ],
   "shrine": [
-    6.0,
-    3.5
+    8.5,
+    5.0
   ]
 }
