@@ -72,11 +72,12 @@ start unlocked cover all three patrons.
 floor plan** (the user's sketch, Oct 2026) instead of a hall with a wall of doors: rooms flow into each other.
 
 ```
-  LIBRARY  |  .  CELLAR STAIRS (descend)  .  |   TRAINING YARD
-           =                                 =   (Blood Basin)
+  LIBRARY  |  .  CELLAR STAIRS (descend)  .  |   CHAPEL (windows in its north wall)
+           =                                 =
   ---------|          GREAT HALL             |----------------
            |                                 >>> CRYPT STAIRS (down)
-  CHAPEL   =                                 |
+  TRAINING =                                 |
+  YARD (Blood Basin)                         |
            |                                 #  SERVANTS' QUARTERS (sealed: fallen beams)
 ```
 
@@ -112,7 +113,8 @@ floor plan** (the user's sketch, Oct 2026) instead of a hall with a wall of door
 - Windows (`windows` in the layout, [x, z] on a north wall's face): red stained glass (`tools/make_manor_window.py`
   draws a placeholder; `raw/manor/window.png` replaces it) with a shaft of red light falling through: additive sheets
   (`assets/shaders/light_ray.gdshader`) widening to the floor plus a red spotlight for the pool and the fog. Two in
-  the hall's north wall, two in the Library's. Only north walls face the camera, so the Chapel has none yet.
+  the hall's north wall, two in the Library's, two in the Chapel's (it swapped places with the Training Yard to get an
+  outside north wall: only north walls face the camera).
 
 ## First numbers (bot, 60 runs each, random pacts)
 

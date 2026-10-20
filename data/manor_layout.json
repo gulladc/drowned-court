@@ -9,9 +9,9 @@
 			"decals": [["decal_dust", -4.6, -5.4], ["decal_dust", 4.4, 6.6], ["decal_wax", -5.3, -1.4], ["decal_wax", 5.2, 2.6]]},
 		{"id": "library", "name": "The Library", "rect": [-16, -9, -7, -1], "room": "library", "station": [-11.5, -7.2],
 			"floor": "floor_library", "wall": "wall_library"},
-		{"id": "chapel", "name": "The Chapel", "rect": [-16, 0, -7, 8], "room": "chapel", "station": [-11.5, 1.4], "floor": "floor_chapel"},
-		{"id": "training_yard", "name": "The Training Yard", "rect": [7, -13, 19, -4], "room": "training_yard",
-			"station": [12.5, -10.8], "basin": [9.0, -7.0], "floor": "floor_yard"},
+		{"id": "chapel", "name": "The Chapel", "rect": [7, -13, 19, -4], "room": "chapel", "station": [13.0, -11.4], "floor": "floor_chapel"},
+		{"id": "training_yard", "name": "The Training Yard", "rect": [-16, 0, -7, 8], "room": "training_yard",
+			"station": [-11.5, 1.6], "basin": [-8.6, 5.6], "floor": "floor_yard"},
 		{"id": "servants", "name": "The Servants' Quarters", "rect": [7, 4, 18, 13], "floor": "floor_servants",
 			"decals": [["decal_dust", 10.0, 6.5], ["decal_dust", 14.5, 10.0]]}
 	],
@@ -25,7 +25,7 @@
 		{"id": "cellar", "label": "THE CELLAR\ndescend", "rect": [-2, -11, 1, -7], "down": "north", "trigger": [-2, -11, 1, -9]},
 		{"id": "crypt", "label": "THE CRYPT", "rect": [6, -1, 10, 2], "down": "east", "trigger": [8, -1, 10, 2]}
 	],
-	"windows": [[-4.5, -7], [3.5, -7], [-13.6, -9], [-9.4, -9]],
+	"windows": [[-4.5, -7], [3.5, -7], [-13.6, -9], [-9.4, -9], [9.6, -13], [16.4, -13]],
 	"spawn": {"start": [0.0, 3.0], "cellar": [-0.5, -5.0], "crypt": [4.5, 0.5]},
 	"underground": ["crypt"]
 }
