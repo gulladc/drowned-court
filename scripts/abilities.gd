@@ -27,12 +27,14 @@ var _lane: MeshInstance3D  # the hold-to-aim floor lane (see show_aim)
 var _primed := -1  # slot whose Blood was paid when its button went down, waiting for the release to fire
 
 
-func setup(world: Node3D, data: Dictionary) -> void:
+## `equipped` is the Manor's chosen loadout (meta.gd); empty means the default "loadout" in the JSON.
+func setup(world: Node3D, data: Dictionary, equipped: Array[String] = []) -> void:
 	_world = world
 	blood.setup(data["blood"])
 	for def: Dictionary in data["abilities"]:
 		defs[str(def["id"])] = def
-	for id: String in data["loadout"]:
+	var ids: Array = equipped if not equipped.is_empty() else data["loadout"]
+	for id: String in ids:
 		if not defs.has(id):
 			push_error("abilities.json: loadout names unknown ability '%s'" % id)
 			continue

@@ -42,8 +42,17 @@ func _run() -> void:
 		manor.hero.global_position = Vector3(-5.2, 0.0, -3.4)
 		await create_timer(0.6).timeout
 		await _shot("hall_near_library")
+		manor.hero.global_position = Vector3(6.2, 0.0, -3.4)
+		await create_timer(0.6).timeout
+		await _shot("hall_near_cellar")
 	else:
 		manor._menu.open(manor.meta.room_def(area), manor.meta)
 		await create_timer(0.4).timeout
 		await _shot("menu_" + area)
+		if area == "training_yard":  # the Blood Basin's loadout screen
+			manor._menu.close()
+			await create_timer(0.2).timeout
+			manor._loadout_menu.open(manor.meta)
+			await create_timer(0.4).timeout
+			await _shot("loadout")
 	quit()

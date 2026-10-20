@@ -9,10 +9,14 @@ const MetaSave := preload("res://scripts/meta.gd")
 const PlayerActor := preload("res://scripts/player.gd")
 const Station := preload("res://scripts/manor_station.gd")
 const ManorMenu := preload("res://scripts/manor_menu.gd")
+const LoadoutMenu := preload("res://scripts/loadout_menu.gd")
+const Basin := preload("res://scripts/blood_basin.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 
 const HALL := "hall"
 const CELLAR := "cellar"
+const CELLAR_X := 7.0  # the cellar door is the last on the north wall, after the rooms' doors (door_x in manor.json)
+const BASIN_AT := Vector3(-4.6, 0.0, 1.0)  # the Training Yard's Blood Basin, left of the dummy
 const DOOR_Z := -5.55
 const DOOR_RANGE := 1.4
 const DOOR_NOTICE := 3.0  # the hall shows what a room needs when you stand this close to its door
@@ -21,7 +25,8 @@ const ROOM_STATION_AT := Vector3(0.0, 0.0, -2.4)
 const EXIT_Z := 5.0  # a room's way back is a glowing threshold at the south end: a door frame there would hide the hero
 const ROOM_STATION_SIZE := 1.4
 const AMBIENT := {  # per-room tint of the dark
-	"shelf": Color(0.3, 0.22, 0.17), "altar": Color(0.2, 0.18, 0.36), "tomb": Color(0.18, 0.26, 0.26)}
+	"shelf": Color(0.3, 0.22, 0.17), "altar": Color(0.2, 0.18, 0.36), "tomb": Color(0.18, 0.26, 0.26),
+	"yard": Color(0.3, 0.27, 0.22)}
 const CANDLE_DIM := 0.45  # the hall is mostly dark: only a few candles still burn
 
 var hero: Node3D
@@ -32,6 +37,7 @@ var area := HALL  # which part of the Manor this scene is showing: the hall or a
 
 var _doors: Array[Dictionary] = []  # {x, z, target}
 var _menu: CanvasLayer
+var _loadout_menu: CanvasLayer
 var _near: Node3D
 var _leaving := false
 var _coin_label: Label
@@ -57,6 +63,8 @@ func _ready() -> void:
 	_menu = ManorMenu.new()
 	add_child(_menu)
 	_menu.restored.connect(_on_restored)
+	_loadout_menu = LoadoutMenu.new()
+	add_child(_loadout_menu)
 	_build_hud()
 	if area == HALL and meta.runs == 0 and meta.coin == 0:
 		_show_message(str(meta.data.get("intro", "")), 5.0)
@@ -123,7 +131,7 @@ func _build_hall_doors() -> void:
 	for room: Dictionary in meta.rooms():
 		var id := str(room["id"])
 		_doors.append(_build_door(float(room["door_x"]), id, _status_text(id), _door_color(id)))
-	_doors.append(_build_door(6.0, CELLAR, "THE CELLAR\ndescend", Color(0.55, 0.3, 0.95)))
+	_doors.append(_build_door(CELLAR_X, CELLAR, "THE CELLAR\ndescend", Color(0.55, 0.3, 0.95)))
 
 
 func _build_room() -> void:
@@ -133,6 +141,11 @@ func _build_room() -> void:
 	station.setup(def, meta.tier_of(area), ROOM_STATION_SIZE)
 	station.position = ROOM_STATION_AT
 	stations.append(station)
+	if str(def["kind"]) == "yard":
+		var basin: Node3D = Basin.new()
+		add_child(basin)
+		basin.position = BASIN_AT
+		stations.append(basin)
 	_doors.append(_build_exit_pad())
 	env.ambient_light_color = AMBIENT.get(str(def["kind"]), env.ambient_light_color)
 	env.ambient_light_energy = 1.1  # a room is smaller and warmer than the hall
@@ -241,6 +254,10 @@ func _build_hud() -> void:
 	_runs_label = _hud_label(layer, Vector2(14.0, 44.0), 15, Color(0.8, 0.8, 0.85))
 	if area == HALL:
 		help_label.text = "WASD / stick move      walk through a door to enter      the cellar door starts a run"
+	elif meta.room_def(area).get("kind") == "yard":
+		help_label.text = (
+			"WASD / stick move      E / pad Y: restore at the dummy, choose abilities at the basin"
+			+ "      the glowing circle leads to the hall")
 	else:
 		help_label.text = "WASD / stick move      E / pad Y restore      the glowing circle at the bottom leads to the hall"
 	help_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -294,7 +311,7 @@ func _show_message(text: String, seconds: float) -> void:
 
 # ---------------------------------------------------------------------- runtime ---
 func _tick(_delta: float) -> void:
-	if _leaving or _menu.is_open():
+	if _leaving or _menu.is_open() or _loadout_menu.is_open():
 		return
 	_near = null
 	var best := INTERACT_REACH
@@ -305,7 +322,11 @@ func _tick(_delta: float) -> void:
 			best = d
 			_near = st
 	_prompt.text = ""
-	if _near != null:
+	if _near != null and _near.get("room_id") == Basin.ROOM_ID:
+		_prompt.text = "[E]  The Blood Basin    choose your abilities"
+		if Input.is_action_just_pressed("interact"):
+			_loadout_menu.open(meta)
+	elif _near != null:
 		var id: String = _near.get("room_id")
 		var nxt := meta.next_tier(id)
 		var line := "restored" if nxt.is_empty() else "%d coin to restore" % int(nxt["cost"])
@@ -318,8 +339,8 @@ func _tick(_delta: float) -> void:
 	var dist := Vector2(hero.position.x - float(door["x"]), hero.position.z - float(door["z"])).length()
 	if dist < DOOR_RANGE:
 		_go(str(door["target"]))
-	elif area == HALL and dist < DOOR_NOTICE and door["target"] != CELLAR:
-		_prompt.text = _door_hint(str(door["target"]))
+	elif area == HALL and dist < DOOR_NOTICE:
+		_prompt.text = _cellar_hint() if door["target"] == CELLAR else _door_hint(str(door["target"]))
 
 
 func _nearest_door() -> Dictionary:
@@ -339,6 +360,14 @@ func _door_hint(id: String) -> String:
 	if nxt.is_empty():
 		return "%s    fully restored" % room_name
 	return "%s    next: %s, %d coin" % [room_name, str(nxt["name"]), int(nxt["cost"])]
+
+
+## What you take down: the two equipped abilities (changed at the Training Yard's Blood Basin).
+func _cellar_hint() -> String:
+	var names: Array[String] = []
+	for id in meta.loadout:
+		names.append(str(meta.ability_info(id).get("name", id)))
+	return "The cellar    abilities: %s (Q), %s (E)" % [names[0], names[1]]
 
 
 func _on_restored(id: String) -> void:

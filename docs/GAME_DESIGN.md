@@ -129,7 +129,9 @@ a walkable hall with a door to each ruined room, every room its own area, each r
 
 - **Library:** unlocks pacts (and later abilities and loadouts).
 - **Chapel:** sanity. **Crypt:** health and potions. (Built.)
-- **Training yard** (combat skills, abilities), **Cellar / dining hall** (potions), **Servants' quarters** (economy). (Planned.)
+- **Training yard** (abilities): built as a room with the Blood Basin, where you choose which two abilities to equip; its
+  tiers teach Feral Thirst, Blood Price and Hemorrhage, buyable once each is built.
+- **Cellar / dining hall** (potions), **Servants' quarters** (economy). (Planned.)
   Build order (Oct 2026): Blood and the two starter abilities, then the Training Yard, then the in-run vendor, then
   Servants' quarters (its perks mostly modify the vendor).
 

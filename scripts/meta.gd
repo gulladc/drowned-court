@@ -1,15 +1,17 @@
 extends RefCounted
-## The Manor's saved state: coin, which room tiers are restored, and run totals. Reads the room list from
-## data/manor.json. Saved to user://meta.json (Windows: %APPDATA%\Godot\app_userdata\The Drowned Court\meta.json).
+## The Manor's saved state: coin, which room tiers are restored, the ability loadout, and run totals. Reads the room
+## list from data/manor.json and the abilities from data/abilities.json.
+## Saved to user://meta.json (Windows: %APPDATA%\Godot\app_userdata\The Drowned Court\meta.json).
 ##
 ## Headless runs (the balance bot, the sims) never read or write the real save. To test with a save, set the Engine
 ## metadata `meta_path` to another file before creating one; to test perks without a file, set `meta_tiers` to a
-## {room id: tier} dictionary.
+## {room id: tier} dictionary (and `meta_loadout` to an [id, id] array for the abilities).
 
 const SpriteFactory := preload("res://scripts/sprite_factory.gd")
 
 const SAVE_VERSION := 1
 const MANOR_DATA := "res://data/manor.json"
+const ABILITY_DATA := "res://data/abilities.json"
 const DEFAULT_PATH := "user://meta.json"
 
 var coin := 0
@@ -19,18 +21,25 @@ var wins := 0
 var best_room := 0
 var persist := true
 var data: Dictionary = {}
+var abilities: Dictionary = {}  # data/abilities.json
+var loadout: Array[String] = []  # the two equipped ability ids (slot 0 = ability_1), chosen at the Training Yard
 
 var _path := DEFAULT_PATH
 
 
 func _init() -> void:
 	data = SpriteFactory.load_json(MANOR_DATA)
+	abilities = SpriteFactory.load_json(ABILITY_DATA)
+	_set_loadout_or_default(abilities.get("loadout", []))
 	if Engine.has_meta(&"meta_path"):
 		_path = str(Engine.get_meta(&"meta_path"))
 	elif DisplayServer.get_name() == "headless":
 		persist = false
 	if Engine.has_meta(&"meta_tiers"):
 		tiers = (Engine.get_meta(&"meta_tiers") as Dictionary).duplicate()
+		persist = false
+	if Engine.has_meta(&"meta_loadout"):
+		_set_loadout_or_default(Engine.get_meta(&"meta_loadout"))
 		persist = false
 	elif persist:
 		load_save()
@@ -64,7 +73,16 @@ func next_tier(id: String) -> Dictionary:
 
 func can_restore(id: String) -> bool:
 	var nxt := next_tier(id)
-	return not nxt.is_empty() and coin >= int(nxt["cost"])
+	return not nxt.is_empty() and coin >= int(nxt["cost"]) and tier_ready(id)
+
+
+## False while the next tier teaches an ability that is not built yet ("planned" in abilities.json): it cannot be
+## bought, so no one pays coin for nothing.
+func tier_ready(id: String) -> bool:
+	for ability_id in next_tier(id).get("unlock_abilities", []):
+		if not _built(str(ability_id)):
+			return false
+	return true
 
 
 ## Spends the coin and restores the next tier. Returns false when it is maxed out or too expensive.
@@ -105,6 +123,38 @@ func active_effects() -> Array[Dictionary]:
 	return out
 
 
+## Abilities that can be equipped: the starters plus every built ability a restored Training Yard tier teaches.
+func unlocked_ability_ids() -> Array[String]:
+	var out: Array[String] = []
+	for id in abilities.get("starters", []):
+		out.append(str(id))
+	for room: Dictionary in rooms():
+		var list: Array = room["tiers"]
+		for i in mini(tier_of(str(room["id"])), list.size()):
+			for id in (list[i] as Dictionary).get("unlock_abilities", []):
+				if _built(str(id)) and not out.has(str(id)):
+					out.append(str(id))
+	return out
+
+
+## An ability's entry in abilities.json, built or planned (planned ones have only an id, name and description).
+func ability_info(id: String) -> Dictionary:
+	for key in ["abilities", "planned"]:
+		for def: Dictionary in abilities.get(key, []):
+			if str(def["id"]) == id:
+				return def
+	return {}
+
+
+## Equips two different unlocked abilities and saves. Returns false (and changes nothing) for anything else.
+func set_loadout(ids: Array) -> bool:
+	if not _valid_loadout(ids):
+		return false
+	loadout.assign(ids.map(func(v: Variant) -> String: return str(v)))
+	save()
+	return true
+
+
 ## Pacts the Library has unlocked so far.
 func unlocked_pact_ids() -> Array[String]:
 	return _pact_ids(true)
@@ -119,7 +169,8 @@ func save() -> void:
 	if not persist:
 		return
 	var payload := {
-		"version": SAVE_VERSION, "coin": coin, "tiers": tiers, "runs": runs, "wins": wins, "best_room": best_room}
+		"version": SAVE_VERSION, "coin": coin, "tiers": tiers, "runs": runs, "wins": wins, "best_room": best_room,
+		"loadout": loadout}
 	var tmp := _path + ".tmp"
 	var file := FileAccess.open(tmp, FileAccess.WRITE)
 	if file == null:
@@ -147,6 +198,27 @@ func load_save() -> void:
 	for room: Dictionary in rooms():  # ignore rooms or tiers that no longer exist
 		var id := str(room["id"])
 		tiers[id] = clampi(int(saved.get(id, 0)), 0, (room["tiers"] as Array).size())
+	_set_loadout_or_default(d.get("loadout", []))  # after the tiers, which decide what is unlocked
+
+
+func _built(ability_id: String) -> bool:
+	for def: Dictionary in abilities.get("abilities", []):
+		if str(def["id"]) == ability_id:
+			return true
+	return false
+
+
+func _valid_loadout(ids: Variant) -> bool:
+	if not ids is Array or (ids as Array).size() != 2 or str(ids[0]) == str(ids[1]):
+		return false
+	var open := unlocked_ability_ids()
+	return open.has(str(ids[0])) and open.has(str(ids[1]))
+
+
+## A saved loadout that no longer fits (an ability renamed or removed) falls back to the default in abilities.json.
+func _set_loadout_or_default(ids: Variant) -> void:
+	var pick: Variant = ids if _valid_loadout(ids) else abilities.get("loadout", [])
+	loadout.assign((pick as Array).map(func(v: Variant) -> String: return str(v)))
 
 
 func _pact_ids(unlocked: bool) -> Array[String]:

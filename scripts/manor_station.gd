@@ -1,6 +1,7 @@
 extends Node3D
-## The centrepiece of one restorable Manor room (shelf, altar or tomb) and the furnishing around it. It starts under a
-## dust sheet, dim and grey; each restored tier warms its light, lights another candle and brightens the wood or stone.
+## The centrepiece of one restorable Manor room (shelf, altar, tomb or training dummy) and the furnishing around it.
+## It starts under a dust sheet, dim and grey; each restored tier warms its light, lights another candle and brightens
+## the wood or stone.
 ## Placeholder 3D primitives for now (see docs/MANOR.md for the art plan).
 
 const RUINED := Color(0.36, 0.34, 0.39)
@@ -46,6 +47,9 @@ func setup(def: Dictionary, tier: int, size := 1.0) -> void:
 			_box(Vector3(2.4, 0.8, 1.1), Vector3(0.0, 0.4, 0.0), Color(0.5, 0.5, 0.56))
 			var lid := _box(Vector3(2.6, 0.25, 1.25), Vector3(0.0, 0.92, 0.0), Color(0.62, 0.62, 0.68))
 			lid.rotation_degrees.y = 7.0
+		"yard":
+			cover_size = Vector3(2.2, 2.7, 1.1)
+			_dummy(Vector3.ZERO, 1.0)
 	_dress(str(def["kind"]))
 	_cover = MeshInstance3D.new()
 	var sheet := BoxMesh.new()
@@ -112,6 +116,11 @@ func _dress(kind: String) -> void:
 				lid.rotation_degrees.y = -5.0 * signf(x)
 			for x: float in [-1.4, 1.4]:
 				_box(Vector3(0.9, 0.9, 0.9), Vector3(x, 0.45, 3.4), Color(0.45, 0.45, 0.5))
+		"yard":
+			_box(Vector3(5.0, 0.04, 4.6), Vector3(0.0, 0.02, 2.2), Color(0.55, 0.46, 0.32))  # packed sand
+			_dummy(Vector3(3.3, 0.0, 0.7), 0.8)
+			_dummy(Vector3(4.3, 0.0, 2.6), 0.8)
+			# the left side is kept clear for the Blood Basin (manor.gd)
 
 
 func set_tier(tier: int) -> void:
@@ -126,6 +135,14 @@ func set_tier(tier: int) -> void:
 	var status := "ruined" if _tier == 0 else ("restored" if _tier == _max_tier else "tier %d of %d" % [_tier, _max_tier])
 	_label.text = "%s\n%s" % [title.to_upper(), status]
 	_label.modulate = Color(0.75, 0.75, 0.8) if _tier == 0 else Color(1.0, 0.88, 0.6)
+
+
+## A straw training dummy: a post, a crossbar for arms and a sacking head.
+func _dummy(at: Vector3, size: float) -> void:
+	_box(Vector3(0.22, 2.0, 0.22) * size, at + Vector3(0.0, 1.0, 0.0) * size, Color(0.45, 0.3, 0.18))
+	_box(Vector3(0.7, 1.0, 0.45) * size, at + Vector3(0.0, 1.35, 0.0) * size, Color(0.78, 0.64, 0.34))
+	_box(Vector3(1.7, 0.18, 0.18) * size, at + Vector3(0.0, 1.65, 0.0) * size, Color(0.45, 0.3, 0.18))
+	_box(Vector3(0.48, 0.5, 0.45) * size, at + Vector3(0.0, 2.1, 0.0) * size, Color(0.7, 0.6, 0.45))
 
 
 func _box(size: Vector3, at: Vector3, restored: Color) -> MeshInstance3D:

@@ -122,11 +122,13 @@ class DataTests(unittest.TestCase):
         allowed = {"damage", "move_speed", "max_health", "dash_cooldown", "attack_range", "lifesteal", "pickup_heal",
                    "enemy_speed", "enemy_damage", "drop_chance", "hurt_taken", "sanity_loss", "crit_chance",
                    "insane_damage", "regen", "kill_heal", "hit_slow", "coin_gain"}
-        ids, unlocked = set(), []
+        abilities = load(ROOT / "data" / "abilities.json")
+        ability_ids = {a["id"] for a in abilities["abilities"] + abilities["planned"]}
+        ids, unlocked, taught = set(), [], []
         for room in manor["rooms"]:
             self.assertNotIn(room["id"], ids)
             ids.add(room["id"])
-            self.assertIn(room["kind"], ("shelf", "altar", "tomb"))
+            self.assertIn(room["kind"], ("shelf", "altar", "tomb", "yard"))
             self.assertIsInstance(room["door_x"], (int, float))
             costs = [t["cost"] for t in room["tiers"]]
             self.assertEqual(costs, sorted(costs), room["id"])  # each tier costs at least as much as the last
@@ -137,7 +139,12 @@ class DataTests(unittest.TestCase):
                 for pid in t.get("unlock_pacts", []):
                     self.assertIn(pid, pact_ids)
                     unlocked.append(pid)
+                for aid in t.get("unlock_abilities", []):
+                    self.assertIn(aid, ability_ids)  # built or planned
+                    self.assertNotIn(aid, abilities["starters"])
+                    taught.append(aid)
         self.assertEqual(len(unlocked), len(set(unlocked)))  # a pact is unlocked once
+        self.assertEqual(len(taught), len(set(taught)))  # and an ability taught once
         total = sum(t["cost"] for r in manor["rooms"] for t in r["tiers"])
         self.assertGreaterEqual(total, 3500)  # pacing: ~140 coin per winning run, so 25+ runs for what is built
         xs = sorted(r["door_x"] for r in manor["rooms"])
@@ -288,8 +295,15 @@ class DataTests(unittest.TestCase):
         ids = [ab["id"] for ab in a["abilities"]]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(a["loadout"]), 2)  # two buttons: ability_1, ability_2
+        self.assertNotEqual(a["loadout"][0], a["loadout"][1])
         for slot in a["loadout"]:
-            self.assertIn(slot, ids)
+            self.assertIn(slot, a["starters"])  # the default must be equippable on a fresh save
+        for sid in a["starters"]:
+            self.assertIn(sid, ids)
+        for p in a["planned"]:  # not built yet: shown as locked, never equipped
+            for k in ("id", "name", "description"):
+                self.assertIn(k, p)
+            self.assertNotIn(p["id"], ids)
         required = {
             "burst": ("radius", "damage", "knockback"),
             "projectile": ("speed", "range", "size", "impact_damage", "dot_dps", "dot_seconds"),

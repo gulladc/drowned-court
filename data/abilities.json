@@ -8,7 +8,14 @@
 		"decay_delay": 2.0,
 		"decay_per_second": 12.0
 	},
-	"loadout": ["blood_plague", "wave_of_blood"],
+	"starters": [
+		"blood_plague",
+		"wave_of_blood"
+	],
+	"loadout": [
+		"blood_plague",
+		"wave_of_blood"
+	],
 	"abilities": [
 		{
 			"id": "blood_plague",
@@ -35,6 +42,23 @@
 			"radius": 3.2,
 			"damage": 20,
 			"knockback": 7.0
+		}
+	],
+	"planned": [
+		{
+			"id": "feral_thirst",
+			"name": "Feral Thirst",
+			"description": "For a few seconds every swing drinks: the hardest hit of each swing heals you."
+		},
+		{
+			"id": "blood_price",
+			"name": "Blood Price",
+			"description": "Pay with your own health instead of Blood for one heavy, slow strike."
+		},
+		{
+			"id": "hemorrhage",
+			"name": "Hemorrhage",
+			"description": "Burst every Blood Plague infection at once."
 		}
 	]
 }

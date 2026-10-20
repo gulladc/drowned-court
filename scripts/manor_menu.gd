@@ -120,6 +120,8 @@ func _refresh() -> void:
 		_restore.text = (
 			"Restore: %s (%d coin)" % [str(nxt["name"]), int(nxt["cost"])] if affordable
 			else "Not enough coin: need %d, have %d" % [int(nxt["cost"]), _meta.coin])
+		if not _meta.tier_ready(id):  # it teaches an ability that is not built yet
+			_restore.text = "%s: coming in a later build" % str(nxt["name"])
 		(_restore if affordable else _leave).grab_focus.call_deferred()
 	else:
 		_leave.grab_focus.call_deferred()

@@ -1,7 +1,8 @@
 # Blood and abilities
 
-Status: 0.6.3. Blood and the two starter abilities are built. The Training Yard (more abilities, choosing a loadout) is
-next. The design and the full pool are in `GAME_DESIGN.md` section 4.
+Status: 0.6.3, plus the loadout. Blood and the two starter abilities are built. The Training Yard room and its Blood
+Basin (choose which ability goes on which button) are built (see `MANOR.md`); the abilities it teaches are next, Feral
+Thirst first. The design and the full pool are in `GAME_DESIGN.md` section 4.
 
 ## Blood
 
@@ -40,6 +41,14 @@ Blood pays for abilities. All numbers live in `data/abilities.json` (`"blood"`).
 - Plague pulses (every 0.5 s) hurt and flash but never break a wind-up or knock back. An infected enemy throbs with a red
   light.
 - Abilities do nothing in the Manor; there E / pad Y is interact.
+
+## Loadout
+
+`abilities.json` has `starters` (unlocked from the start), `loadout` (the default pair, must be starters), `abilities`
+(built) and `planned` (id, name and description only: shown as "not yet learnt", never equipped). The Training Yard's tiers
+teach the rest (`unlock_abilities` in `manor.json`). The player picks the pair at the Yard's Blood Basin; any ability can
+go on either button, and hold-to-aim follows the ability, not the button. To build a planned ability: move its entry to
+`abilities` with a `kind` and its numbers (a new kind needs a branch in `use()`), and its Yard tier becomes buyable.
 
 ## Feral Thirst (Training Yard, not built)
 

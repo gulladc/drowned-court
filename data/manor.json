@@ -41,7 +41,7 @@
           "note": "Someone bound their own name into the oldest volume, over another name scratched out."
         }
       ],
-      "door_x": -6.0
+      "door_x": -7.0
     },
     {
       "id": "chapel",
@@ -77,7 +77,7 @@
           "note": "The bell rope is still wet."
         }
       ],
-      "door_x": -2.0
+      "door_x": -3.5
     },
     {
       "id": "crypt",
@@ -114,7 +114,46 @@
           "note": "A shrine to the one who was not buried here."
         }
       ],
-      "door_x": 2.0
+      "door_x": 0.0
+    },
+    {
+      "id": "training_yard",
+      "name": "The Training Yard",
+      "kind": "yard",
+      "blurb": "A walled yard of packed sand where the sons of the house were taught to kill. The straw men are still standing.",
+      "tiers": [
+        {
+          "name": "Straw men restuffed",
+          "cost": 150,
+          "perk": "Learn Feral Thirst: for a few seconds your swings heal you.",
+          "unlock_abilities": [
+            "feral_thirst"
+          ],
+          "effects": {},
+          "note": "A practice blade, child-sized, its edge filed sharp."
+        },
+        {
+          "name": "The sparring ring",
+          "cost": 400,
+          "perk": "Learn Blood Price: pay health instead of Blood for one heavy strike.",
+          "unlock_abilities": [
+            "blood_price"
+          ],
+          "effects": {},
+          "note": "Tally marks on the post. Whoever kept them stopped counting wins and started counting something else."
+        },
+        {
+          "name": "The master's rack",
+          "cost": 900,
+          "perk": "Learn Hemorrhage: burst every Blood Plague infection at once.",
+          "unlock_abilities": [
+            "hemorrhage"
+          ],
+          "effects": {},
+          "note": "The master's own sword is missing from the rack. The hooks are rusted shut around nothing."
+        }
+      ],
+      "door_x": 3.5
     }
   ]
 }

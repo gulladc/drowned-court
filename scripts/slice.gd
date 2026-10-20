@@ -106,7 +106,7 @@ func _ready() -> void:
 	hero.died.connect(_on_hero_died)
 	abilities = AbilitiesScript.new()
 	add_child(abilities)
-	abilities.setup(self, SpriteFactory.load_json("res://data/abilities.json"))
+	abilities.setup(self, SpriteFactory.load_json("res://data/abilities.json"), meta.loadout)
 	abilities.used.connect(func(id: String) -> void: run_log.ability_used(id))
 	help_label.text = (
 		"WASD move   mouse aim   click/J attack   Space dash   hold Q/right click, E abilities   Esc pause   "
@@ -621,7 +621,8 @@ func _settle_run(outcome: String) -> String:
 
 
 func _coin_report() -> Dictionary:
-	return {"coin_earned": purse.earned, "coin_banked": purse.banked, "coin_lost": purse.lost}
+	return {
+		"coin_earned": purse.earned, "coin_banked": purse.banked, "coin_lost": purse.lost, "loadout": abilities.loadout}
 
 
 func _on_coin_collected(value: int, at: Vector3) -> void:

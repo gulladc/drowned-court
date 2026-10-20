@@ -1,6 +1,7 @@
 extends SceneTree
 ## Headless checks of the Manor meta layer: save and load, restoring tiers, perks reaching a run, the Library's pact
-## unlocks, coin drops, banking at the Sanctum and losing what is carried on death.
+## unlocks, the Training Yard (ability unlocks, the loadout and the Blood Basin), coin drops, banking at the Sanctum
+## and losing what is carried on death.
 ##   godot --headless --path . --fixed-fps 60 -s tools/manor_sim.gd
 
 const MetaSave := preload("res://scripts/meta.gd")
@@ -46,6 +47,30 @@ func _run() -> void:
 	DirAccess.remove_absolute(path + ".bad")
 	Engine.remove_meta(&"meta_path")
 
+	# --- the Training Yard and the loadout ------------------------------------------------------------------------
+	DirAccess.remove_absolute(path)
+	Engine.set_meta(&"meta_path", path)
+	var yard := MetaSave.new()
+	yard.add_coin(5000)
+	_check("only the starters are unlocked at first", yard.unlocked_ability_ids() == ["blood_plague", "wave_of_blood"])
+	_check("the default loadout is the starters", yard.loadout == ["blood_plague", "wave_of_blood"])
+	var built: bool = yard.ability_info("feral_thirst").has("kind")
+	_check("a tier teaching an unbuilt ability cannot be bought", built or (
+		not yard.tier_ready("training_yard") and not yard.can_restore("training_yard")
+		and not yard.restore("training_yard")))
+	_check("swapping the two buttons is saved", yard.set_loadout(["wave_of_blood", "blood_plague"]))
+	_check("the same ability twice is refused", not yard.set_loadout(["wave_of_blood", "wave_of_blood"]))
+	_check("a locked or unknown ability is refused", not yard.set_loadout(["feral_thirst", "blood_plague"]))
+	var reload := MetaSave.new()
+	_check("the loadout reloads", reload.loadout == ["wave_of_blood", "blood_plague"])
+	f = FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"coin": 3, "loadout": ["gone_ability", "blood_plague"]}))
+	f.close()
+	_check("a saved loadout that no longer fits falls back to the default",
+		MetaSave.new().loadout == ["blood_plague", "wave_of_blood"])
+	DirAccess.remove_absolute(path)
+	Engine.remove_meta(&"meta_path")
+
 	# --- pact unlocks ------------------------------------------------------------------------------------------
 	var fresh := MetaSave.new()
 	_check("headless runs never persist", not fresh.persist)
@@ -56,9 +81,12 @@ func _run() -> void:
 
 	# --- perks and coin in a real run ----------------------------------------------------------------------------
 	Engine.set_meta(&"meta_tiers", {"library": 1, "chapel": 2, "crypt": 3})
+	Engine.set_meta(&"meta_loadout", ["wave_of_blood", "blood_plague"])
 	var slice: Node3D = (load("res://scenes/slice.tscn") as PackedScene).instantiate()
 	root.add_child(slice)
 	await create_timer(0.5).timeout
+	_check("the run equips the Manor's loadout", slice.abilities.loadout == ["wave_of_blood", "blood_plague"])
+	Engine.remove_meta(&"meta_loadout")
 	_check("Crypt 3 gives +33% max health (133)", absi(int(slice.hero.max_health) - 133) <= 1)
 	_check("the hero starts the run at full health", is_equal_approx(slice.hero.health, slice.hero.max_health))
 	_check("Chapel 2 cuts sanity loss to 81%", absf(float(slice.mods["sanity_loss"]) - 0.81) < 0.001)
@@ -92,8 +120,27 @@ func _run() -> void:
 	await create_timer(0.8).timeout
 	var manor: Node3D = current_scene
 	_check("the Manor is the scene after changing to it", manor != null and manor.name == "Manor")
-	_check("the hall has a door per room plus the cellar", manor._doors.size() == 4 and manor.stations.is_empty())
-	manor.hero.global_position = Vector3(-6.0, 0.0, -5.0)  # into the Library door
+	_check("the hall has a door per room plus the cellar", manor._doors.size() == 5 and manor.stations.is_empty())
+	manor.hero.global_position = Vector3(3.5, 0.0, -5.0)  # into the Training Yard door
+	await create_timer(1.5).timeout
+	manor = current_scene
+	_check("the Yard door opens the Training Yard", manor.area == "training_yard" and manor.stations.size() == 2)
+	manor.hero.global_position = manor.BASIN_AT + Vector3(0.0, 0.0, 1.2)
+	await process_frame
+	Input.action_press(&"interact")
+	await process_frame
+	await process_frame
+	Input.action_release(&"interact")
+	_check("interact at the Blood Basin opens the loadout screen", manor._loadout_menu.is_open())
+	manor._loadout_menu._pick(0, "wave_of_blood")
+	_check("picking the other slot's ability swaps them", manor.meta.loadout == ["wave_of_blood", "blood_plague"])
+	manor._loadout_menu.close()
+	await process_frame
+	await process_frame
+	manor.hero.global_position = Vector3(0.0, 0.0, 5.0)  # back to the hall
+	await create_timer(1.5).timeout
+	manor = current_scene
+	manor.hero.global_position = Vector3(-7.0, 0.0, -5.0)  # into the Library door
 	await create_timer(1.5).timeout
 	manor = current_scene
 	_check("the Library door opens the Library room", manor.area == "library" and manor.stations.size() == 1)
@@ -102,8 +149,8 @@ func _run() -> void:
 	await create_timer(1.5).timeout
 	manor = current_scene
 	_check("the way back returns to the hall", manor.area == "hall")
-	_check("you arrive at the door you left", absf(manor.hero.global_position.x + 6.0) < 0.5)
-	manor.hero.global_position = Vector3(6.0, 0.0, -5.0)  # into the cellar door
+	_check("you arrive at the door you left", absf(manor.hero.global_position.x + 7.0) < 0.5)
+	manor.hero.global_position = Vector3(7.0, 0.0, -5.0)  # into the cellar door
 	await create_timer(1.5).timeout
 	_check("walking into the cellar door starts a run", current_scene != null and current_scene.name == "Slice")
 	current_scene.menus._to_manor()
