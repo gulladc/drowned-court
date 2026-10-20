@@ -1,0 +1,36 @@
+{
+  "_doc": "Floor shapes for run rooms (scripts/room_shape.gd). A room lists the shapes it may take (\"shapes\" in data/rooms/*.json); each run picks one at random and may mirror it east-west. A shape is a list of cuts taken out of the room's rectangle, each [x0, z0, x1, z1] as fractions of its width and depth (x west to east, z north to south). A cut touching the north wall is solid masonry, full height; any other cut is a flooded pit with a low stone lip, which walkers go around and shots fly over. Keep the north-middle (the door) and south-middle (the hero's start) clear, and never cut the floor in two (tests/test_data.py checks both).",
+  "hall": [],
+  "notched": [
+    [0.0, 0.0, 0.2, 0.28],
+    [0.8, 0.0, 1.0, 0.28]
+  ],
+  "ell": [
+    [0.64, 0.0, 1.0, 0.42]
+  ],
+  "cross": [
+    [0.0, 0.0, 0.2, 0.28],
+    [0.8, 0.0, 1.0, 0.28],
+    [0.0, 0.76, 0.17, 1.0],
+    [0.83, 0.76, 1.0, 1.0]
+  ],
+  "pool": [
+    [0.38, 0.36, 0.62, 0.6]
+  ],
+  "twin_pools": [
+    [0.14, 0.36, 0.3, 0.62],
+    [0.7, 0.36, 0.86, 0.62]
+  ],
+  "flooded_corners": [
+    [0.0, 0.72, 0.2, 1.0],
+    [0.8, 0.72, 1.0, 1.0]
+  ],
+  "side_pool": [
+    [0.0, 0.34, 0.17, 0.68]
+  ],
+  "chancel": [
+    [0.0, 0.0, 0.3, 0.22],
+    [0.7, 0.0, 1.0, 0.22],
+    [0.42, 0.46, 0.58, 0.64]
+  ]
+}

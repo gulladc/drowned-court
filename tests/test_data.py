@@ -160,6 +160,45 @@ class DataTests(unittest.TestCase):
                 self.assertEqual(len(coin), 2)
                 self.assertLessEqual(coin[0], coin[1])
 
+    def test_room_shapes(self):
+        # every shape each room may take keeps the door and the hero's start on the floor, and leaves one connected floor
+        shapes = load(ROOT / "data" / "room_shapes.json")
+        run = load(ROOT / "data" / "run.json")
+        for room_id in run["rooms"]:
+            room = load(ROOT / "data" / "rooms" / f"{room_id}.json")
+            w, h = room.get("size", [16, 12])
+            for shape_id in room.get("shapes", ["hall"]):
+                self.assertIn(shape_id, shapes, room_id)
+                for mirror in (False, True):
+                    cuts = []
+                    for x0, z0, x1, z1 in shapes[shape_id]:
+                        if mirror:
+                            x0, x1 = 1 - x1, 1 - x0
+                        cuts.append((-w / 2 + x0 * w, -h / 2 + z0 * h, -w / 2 + x1 * w, -h / 2 + z1 * h))
+
+                    def free(x, z, margin):
+                        if abs(x) > w / 2 - margin or abs(z) > h / 2 - margin:
+                            return False
+                        return not any(a - margin <= x < c + margin and b - margin <= z < d + margin
+                                       for a, b, c, d in cuts)
+
+                    label = f"{room_id} {shape_id} mirror={mirror}"
+                    self.assertTrue(free(0.0, -h / 2 + 1.0, 0.6), label + ": door")
+                    self.assertTrue(free(*room["hero_start"], 0.8), label + ": hero start")
+                    if "shrine" in room:
+                        self.assertTrue(free(*room["shrine"], 1.2), label + ": shrine")
+                    cells = {(i, j) for i in range(int(w * 2)) for j in range(int(h * 2))
+                             if free(-w / 2 + (i + 0.5) / 2, -h / 2 + (j + 0.5) / 2, 0.7)}
+                    todo = [min(cells)]
+                    seen = set(todo)
+                    while todo:
+                        i, j = todo.pop()
+                        for n in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+                            if n in cells and n not in seen:
+                                seen.add(n)
+                                todo.append(n)
+                    self.assertEqual(len(seen), len(cells), label + ": the floor is cut in two")
+
     def test_witness_and_shrines(self):
         w = load(ROOT / "data" / "enemies" / "pale_watcher.json")
         for k in ("trigger", "range", "charge", "burst", "cooldown"):

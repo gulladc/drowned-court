@@ -124,9 +124,14 @@ func finish(outcome: String) -> void:
 	slice.run_log.finish(outcome, hero.health, hero.max_health, slice.sanity.value)
 	for key in [
 		"sanity_before_pact", "sanity_at_room_start", "hp_pct_at_room_start", "potions", "stand_won", "max_hp",
-		"abilities_used",
+		"abilities_used", "shapes",
 	]:
 		out[key] = slice.run_log.data.get(key)
+	if outcome == "timeout":  # where everyone was, to find what got stuck
+		var at: Array = [[snappedf(hero.global_position.x, 0.1), snappedf(hero.global_position.z, 0.1)]]
+		for e: Node3D in slice.enemies:
+			at.append([str(e.data["id"]), snappedf(e.global_position.x, 0.1), snappedf(e.global_position.z, 0.1), e.state])
+		out["stuck"] = at
 	print("RESULT ", JSON.stringify(out))
 	quit()
 

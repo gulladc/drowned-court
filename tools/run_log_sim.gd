@@ -9,6 +9,7 @@ func _run() -> void:
 	if FileAccess.file_exists("user://run_log.jsonl"):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://run_log.jsonl"))
 	var slice: Node3D = (load("res://scenes/slice.tscn") as PackedScene).instantiate()
+	slice.force_shape = "hall"  # the positions below assume an open floor
 	root.add_child(slice)
 	await create_timer(1.0).timeout
 	slice.hero.take_damage(999.0, Vector3.ZERO, 0.0)

@@ -7,6 +7,7 @@ func _init() -> void:
 
 func _run() -> void:
 	var slice: Node3D = (load("res://scenes/slice.tscn") as PackedScene).instantiate()
+	slice.force_shape = "hall"  # the positions below assume an open floor
 	root.add_child(slice)
 	await create_timer(0.5).timeout
 	slice._wave_timer = 0.0

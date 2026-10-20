@@ -16,6 +16,7 @@ var _stuck_pos := Vector3.ZERO
 var _unstick := 0.0
 var _unstick_dir := Vector2.ZERO
 var _retreat := false
+var _steer_sign := 1.0  # which way it last turned to get round a pit or masonry; kept so it does not dither
 
 
 func _process(delta: float) -> void:
@@ -117,6 +118,7 @@ func _process(delta: float) -> void:
 		var dir := move if move.length() > 0.1 else -aim
 		_set_move(dir)
 		_tap(&"dash")
+	move = _steer(slice, hero.global_position, move)
 	# stuck behind a pillar: wander for a moment
 	if _unstick > 0.0:
 		_unstick -= delta
@@ -132,6 +134,22 @@ func _process(delta: float) -> void:
 			_stuck_t = 0.0
 	_set_move(move)
 	_set_aim(aim)
+
+
+## Turns `move` aside when a step along it would walk into one of the room shape's pits or masonry, as a player would
+## walk round the edge (room_shape.gd).
+func _steer(slice: Node3D, at: Vector3, move: Vector2) -> Vector2:
+	if move.length() < 0.1:
+		return move
+	for turn: float in [0.0, 0.5, 1.0, 1.4, 1.8]:
+		for side: float in [_steer_sign, -_steer_sign]:
+			var d := move.rotated(turn * side)
+			var ahead := at + Vector3(d.x, 0.0, d.y).normalized() * 1.2
+			if slice.is_on_floor(ahead, 0.45):
+				if turn > 0.0:
+					_steer_sign = side
+				return d
+	return move
 
 
 ## Decides whether to cast this frame and presses the button; returns true if it did (at most one cast per frame).

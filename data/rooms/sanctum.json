@@ -2,9 +2,16 @@
   "id": "sanctum",
   "name": "The Sanctum",
   "type": "sanctum",
+  "size": [
+    18,
+    13
+  ],
+  "shapes": [
+    "hall"
+  ],
   "hero_start": [
     0.0,
-    4.0
+    4.5
   ],
   "pillars": [],
   "waves": []

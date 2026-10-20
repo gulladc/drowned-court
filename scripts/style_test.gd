@@ -48,6 +48,8 @@ var noise := FastNoiseLite.new()
 var atmo := Atmosphere.new()
 var room_size := Vector2(ROOM_W, ROOM_H)
 var room_root: Node3D  # the room's floor, walls, candles and haze, rebuilt when a room changes size
+var room_wall_mat: StandardMaterial3D
+var shape_candles: Array[Vector3] = []  # extra candle spots the room's shape asks for (on its pits' lips)
 
 var time := 0.0
 var attacking := false
@@ -146,6 +148,7 @@ func _build_floor_and_walls() -> void:
 	# Walls: back and both sides, world-space triplanar brick at the same pixel density as the sprites.
 	var wall_img := _load_image("res://assets/tiles/wall_brick.png")
 	var wall_mat := StandardMaterial3D.new()
+	room_wall_mat = wall_mat
 	wall_mat.albedo_texture = ImageTexture.create_from_image(wall_img)
 	wall_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	wall_mat.uv1_triplanar = true
@@ -157,6 +160,17 @@ func _build_floor_and_walls() -> void:
 	_add_wall(Vector3(room_size.x + 1.0, WALL_HEIGHT, 0.5), Vector3(0.0, WALL_HEIGHT / 2.0, -half_h - 0.25), wall_mat)
 	_add_wall(Vector3(0.5, WALL_HEIGHT, room_size.y), Vector3(-half_w - 0.25, WALL_HEIGHT / 2.0, 0.0), wall_mat)
 	_add_wall(Vector3(0.5, WALL_HEIGHT, room_size.y), Vector3(half_w + 0.25, WALL_HEIGHT / 2.0, 0.0), wall_mat)
+	_build_room_shape()
+
+
+## Overridden by the run: masonry and pits cut out of the room's floor.
+func _build_room_shape() -> void:
+	pass
+
+
+## Overridden by the run: false for a candle spot that falls off the room's floor.
+func _candle_ok(_p: Vector3) -> bool:
+	return true
 
 
 func _add_wall(size: Vector3, pos: Vector3, mat: Material) -> void:
@@ -219,9 +233,14 @@ func _build_candles_and_haze() -> void:
 	]
 	if stretch.x > 1.2:  # a big room gets a second ring of candles nearer its corners
 		candle_spots += [Vector3(-6.5, 0.0, 4.2), Vector3(6.5, 0.0, 4.2), Vector3(0.0, 0.0, -2.0)]
-	var flames: Array[Vector3] = []
+	var spots: Array[Vector3] = []
 	for spot: Vector3 in candle_spots:
-		var p := Vector3(spot.x * stretch.x, 0.0, spot.z * stretch.y)
+		var at := Vector3(spot.x * stretch.x, 0.0, spot.z * stretch.y)
+		if _candle_ok(at):
+			spots.append(at)
+	spots.append_array(shape_candles)
+	var flames: Array[Vector3] = []
+	for p in spots:
 		var s := Sprite3D.new()
 		s.texture = candle_tex
 		var candle := SpriteFactory.stand_sprite(s, candle_tex.get_height(), false)  # unshaded: the flame must look lit

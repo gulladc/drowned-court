@@ -2,26 +2,37 @@
   "id": "room_1",
   "name": "The Flooded Antechamber",
   "type": "combat",
+  "size": [
+    20,
+    14
+  ],
+  "shapes": [
+    "hall",
+    "notched",
+    "pool",
+    "flooded_corners",
+    "side_pool"
+  ],
   "hero_start": [
     0.0,
-    4.0
+    5.0
   ],
   "pillars": [
     [
-      -6.6,
-      -4.6
+      -6.5,
+      -3.5
     ],
     [
-      6.6,
-      -4.6
+      6.5,
+      -3.5
     ],
     [
-      -6.6,
-      2.8
+      -6.5,
+      2.5
     ],
     [
-      6.6,
-      2.8
+      6.5,
+      2.5
     ]
   ],
   "waves": [

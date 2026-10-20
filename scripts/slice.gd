@@ -18,6 +18,7 @@ const PlayerActor := preload("res://scripts/player.gd")
 const EnemyActor := preload("res://scripts/enemy.gd")
 const AbilitiesScript := preload("res://scripts/abilities.gd")
 const HudScript := preload("res://scripts/hud.gd")
+const RoomShape := preload("res://scripts/room_shape.gd")
 
 const PILLAR_RADIUS := 0.55
 const POTION_SIZE_M := 0.65
@@ -38,6 +39,8 @@ var enemies: Array[Node3D] = []
 var enemy_defs: Dictionary = {}
 var pillars: Array[Vector3] = []
 var rooms: Dictionary = {}
+var shape := RoomShape.new()
+var force_shape := ""  # testing: every room takes this shape (an id in data/room_shapes.json)
 var run_order: Array = []
 var room_index := 0
 var pact_pool: Array[Dictionary] = []
@@ -60,6 +63,7 @@ var mods := {
 }
 
 
+var _shape_rng := RandomNumberGenerator.new()
 var _pickups: Array[Node3D] = []
 var _room_drops := 0
 var _room: Dictionary = {}
@@ -95,6 +99,7 @@ var _slowmo_id := 0
 
 
 func _ready() -> void:
+	_shape_rng.randomize()
 	super()
 	_load_enemy_defs()
 	_load_run_data()
@@ -160,27 +165,26 @@ func _load_enemy_defs() -> void:
 
 
 # ------------------------------------------------------------------- world ---
-## True when `pos` is on the floor at least `margin` m from the walls.
+## True when `pos` is on the floor at least `margin` m from the walls and the room shape's cuts. A negative margin
+## checks a shot in the air, which flies over pits (see room_shape.gd).
 func is_on_floor(pos: Vector3, margin: float) -> bool:
-	return absf(pos.x) <= room_size.x / 2.0 - margin and absf(pos.z) <= room_size.y / 2.0 - margin
+	return shape.contains(pos, margin)
 
 
 ## A random spot on the floor at least `margin` m from the walls (boss seals use it to scatter).
 func random_floor_point(margin: float) -> Vector3:
-	return Vector3(
-		randf_range(-room_size.x / 2.0 + margin, room_size.x / 2.0 - margin),
-		0.0,
-		randf_range(-room_size.y / 2.0 + margin, room_size.y / 2.0 - margin)
-	)
+	return shape.random_point(margin)
 
 
-## Keeps an actor inside the room and out of the pillars. Called by every actor when it moves.
-func resolve(pos: Vector3, radius: float) -> Vector3:
+## Keeps an actor inside the room, out of its masonry and pits and out of the pillars. Called by every actor when it
+## moves; `from` (where it was) lets a chaser that walks into a pit slide around it.
+func resolve(pos: Vector3, radius: float, from := Vector3.INF) -> Vector3:
 	var p := Vector3(
 		clampf(pos.x, -room_size.x / 2.0 + 0.8, room_size.x / 2.0 - 0.8),
 		0.0,
 		clampf(pos.z, -room_size.y / 2.0 + 0.6, room_size.y / 2.0 - 0.6)
 	)
+	p = shape.push_out(p, radius, from)
 	for c in pillars:
 		var d := Vector2(p.x - c.x, p.z - c.z)
 		var min_d := radius + PILLAR_RADIUS
@@ -336,27 +340,28 @@ func _enter_room(index: int) -> void:
 	_fit_room()
 	_rebuild_pillars()
 	var start: Array = _room["hero_start"]
-	hero.global_position = Vector3(float(start[0]), 0.0, float(start[1]))
+	hero.global_position = shape.nearest(Vector3(float(start[0]), 0.0, float(start[1])), 0.8)
 	cam.position = _camera_goal()
 	_set_door_open(false)
 	var is_sanctum := str(_room["type"]) == "sanctum"
 	_altar.visible = is_sanctum
 	if _room.has("shrine"):
-		director.build_shrine(_room["shrine"])
+		var at := shape.nearest(Vector3(float(_room["shrine"][0]), 0.0, float(_room["shrine"][1])), 1.2)
+		director.build_shrine([at.x, at.z])
 	show_message(str(_room["name"]), 2.0)
 	if is_sanctum:
 		_open_sanctum()
 
 
-## A room can be bigger than the default ("size": [w, h] in its data): rebuild the floor, walls, candles and haze at
-## its size when it differs from the last room's. The camera follows the hero in a room too big to show at once.
+## Each room has its own size ("size": [w, h] in its data, else the default) and takes one of its "shapes" at random
+## (room_shape.gd): rebuild the floor, walls, cuts, candles and haze for it. The camera follows the hero in a room too
+## big to show at once.
 func _fit_room() -> void:
-	var want := Vector2(ROOM_W, ROOM_H)
+	room_size = Vector2(ROOM_W, ROOM_H)
 	if _room.has("size"):
-		want = Vector2(float(_room["size"][0]), float(_room["size"][1]))
-	if want == room_size:
-		return
-	room_size = want
+		room_size = Vector2(float(_room["size"][0]), float(_room["size"][1]))
+	shape.choose(_room, room_size, _shape_rng, force_shape)
+	run_log.room_shaped(shape.id)
 	for child in room_root.get_children():
 		child.queue_free()
 	candle_lights.clear()
@@ -381,6 +386,14 @@ func _view_centre(p: Vector3) -> Vector2:
 	return Vector2(x, z)
 
 
+func _build_room_shape() -> void:
+	shape_candles = shape.build(room_root, room_wall_mat, WALL_HEIGHT)
+
+
+func _candle_ok(p: Vector3) -> bool:
+	return shape.contains(p, 0.6)
+
+
 func _rebuild_pillars() -> void:
 	for child in _pillar_root.get_children():
 		child.queue_free()
@@ -388,6 +401,8 @@ func _rebuild_pillars() -> void:
 	var tex := load("res://assets/props/pillar.png") as Texture2D
 	for pos: Array in _room["pillars"]:
 		var at := Vector3(float(pos[0]), 0.0, float(pos[1]))
+		if not shape.contains(at, PILLAR_RADIUS + 1.6):  # this shape cut it away, or left no room to pass between
+			continue
 		pillars.append(at)
 		var sprite := Sprite3D.new()
 		sprite.texture = tex
@@ -438,10 +453,7 @@ func _spawn_enemy(id: String, near: Vector3) -> Node3D:
 		if near.is_finite():
 			pos = near + Vector3(randf_range(-3.0, 3.0), 0.0, randf_range(-3.0, 3.0))
 		else:
-			pos = Vector3(
-				randf_range(-room_size.x / 2.0 + 2.0, room_size.x / 2.0 - 2.0),
-				0.0,
-				randf_range(-room_size.y / 2.0 + 1.5, room_size.y / 2.0 - 1.5))
+			pos = shape.random_point(1.5)
 		var view := _view_centre(hero.position)  # in a big room, only where the camera will show it
 		var seen := absf(pos.x - view.x) < CAM_VIEW.x - 1.0 and absf(pos.z - view.y) < CAM_VIEW.y - 0.5
 		if near.is_finite() or (seen and Vector2(pos.x - hero.position.x, pos.z - hero.position.z).length() > 7.0):
@@ -452,9 +464,7 @@ func _spawn_enemy(id: String, near: Vector3) -> Node3D:
 ## Spawns an enemy at (as near as the floor allows) an exact spot; used for scripted encounters like the final stand.
 func spawn_enemy_at(id: String, pos: Vector3) -> Node3D:
 	var def: Dictionary = enemy_defs[id]
-	var half := room_size / 2.0
-	var spot := Vector3(clampf(pos.x, -half.x + 2.0, half.x - 2.0), 0.0, clampf(pos.z, -half.y + 1.5, half.y - 1.5))
-	return _add_enemy(def, spot)
+	return _add_enemy(def, shape.nearest(pos, 1.5))
 
 
 func _add_enemy(def: Dictionary, pos: Vector3) -> Node3D:

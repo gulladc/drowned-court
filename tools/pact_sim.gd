@@ -14,6 +14,7 @@ func _pact(slice: Node3D, id: String) -> void:
 func _run() -> void:
 	Engine.set_meta(&"meta_tiers", {"library": 3})  # every pact unlocked, so the Library's locked ones can be tested
 	var slice: Node3D = (load("res://scenes/slice.tscn") as PackedScene).instantiate()
+	slice.force_shape = "hall"  # the positions below assume an open floor
 	root.add_child(slice)
 	await create_timer(0.5).timeout
 	Engine.remove_meta(&"meta_tiers")

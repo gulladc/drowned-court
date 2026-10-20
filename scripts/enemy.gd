@@ -248,7 +248,7 @@ func _tick_chase(delta: float, to_target: Vector2, dist: float) -> void:
 		_tick_rest(delta, to_target, dist)
 		return
 	if _cooldown <= 0.0:
-		var pick := _pick_attack(dist - float(target.get("radius")))
+		var pick := _pick_attack(maxf(dist - float(target.get("radius")), 0.0))  # standing on the hero counts as 0
 		if pick >= 0:
 			_start_attack(to_target, pick)
 			return
@@ -594,7 +594,7 @@ func _update_trail() -> void:
 
 func _move(velocity: Vector2, delta: float) -> void:
 	var next := global_position + Vector3(velocity.x, 0.0, velocity.y) * delta
-	global_position = world.resolve(next, radius)
+	global_position = world.resolve(next, radius, global_position)
 
 
 ## Soft push away from other enemies so they do not stack on one spot.

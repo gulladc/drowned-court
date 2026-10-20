@@ -6,12 +6,22 @@ A run is five rooms from `data/run.json`: three combat rooms, the Sanctum, the b
 ## Flow
 - `data/rooms/*.json`: per room an id, name, type (`combat`, `sanctum`, `boss`), `hero_start`, `pillars` and `waves`
   (each wave is `{enemy id: count}`; the next wave starts 1.5 s after the last enemy dies).
-- Optional `size: [w, h]` in metres (default 16 x 12). A room of another size rebuilds the floor, walls, candles (their
-  spots spread to fit, plus a second ring in a wide room) and haze on entry, and the camera follows the hero, stopping
-  at the walls (`CAM_VIEW` in slice.gd: it shows about 18 x 12 m). Enemies spawn where the camera shows them, 7 m+
-  from the hero. Test (Oct 2026): room 2, the Weeping Nave, is 22 x 16 with two rows of pillars; 60 bot runs each
-  were unchanged against the old room (73% vs 75% wins, same run time and damage taken). Screenshots:
-  `godot --path . -s tools/room_shots.gd -- /tmp/room 1`.
+- `size: [w, h]` in metres (default 16 x 12). Every room is now bigger than the default (Oct 2026): room 1 20 x 14,
+  room 2 22 x 16, room 3 24 x 16, the Sanctum 18 x 13, the boss 22 x 16. Each room entry rebuilds the floor, walls,
+  candles (their spots spread to fit, plus a second ring in a wide room) and haze, and the camera follows the hero,
+  stopping at the walls (`CAM_VIEW` in slice.gd: it shows about 18 x 12 m). Enemies spawn where the camera shows them,
+  7 m+ from the hero.
+- `shapes`: the floor shapes the room may take (`data/room_shapes.json`, `scripts/room_shape.gd`). Each entry picks one
+  at random and may mirror it east-west. A shape cuts rectangles out of the room: a cut against the north wall is
+  full-height masonry (a notched or L-shaped room), any other cut is a flooded pit with a low stone lip and candles on
+  its corners. Walkers stay out of both; enemies that walk straight into a cut slide along it toward its open end;
+  shots stop at masonry but fly over pits (`is_on_floor` with a negative margin). Pillars a cut removes, or leaves less
+  than a walker's width beside, are dropped. The boss room and the Sanctum stay plain halls. `tests/test_data.py` checks
+  every room x shape x mirror keeps the door, the hero start and the shrine on the floor and the floor in one piece.
+  The run log records each room's shape (`shapes`). Bot (120 runs): 81% wins vs 73-75% before, median run 81 s vs 74 s
+  (the bot steers round cuts, `_steer` in bot_brain.gd). The bot batches also found a boss stalemate: a Matriarch
+  standing on the hero picked no attack (negative gap), now clamped to 0. Screenshots of one shape:
+  `godot --path . -s tools/room_shots.gd -- /tmp/room 1 twin_pools`. Sims pin `force_shape = "hall"`.
 - Clearing a room opens the door at the back wall (a glowing portal); walking into it fades to the next room.
 - Health carries over between rooms. The Sanctum heals 30% (`sanctum_heal_fraction`) and offers 3 random pacts.
 

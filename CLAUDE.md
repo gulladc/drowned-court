@@ -39,7 +39,7 @@ godot --headless --path . --fixed-fps 60 -s tools/manor_sim.gd    # Manor save, 
 godot --headless --path . --fixed-fps 60 -s tools/ability_sim.gd  # Blood gain/decay, Wave of Blood, Blood Plague (docs/ABILITIES.md)
 godot --path . -s tools/ability_shots.gd -- /path/prefix          # screenshots of the ability HUD, clot, infection, wave (needs a renderer)
 python3 tools/make_manor_assets.py                         # cut raw/manor PixelLab art into Manor tiles, props, decals (docs/MANOR_ART.md)
-godot --path . -s tools/room_shots.gd -- /path/prefix 1        # a run room (index) from its corners: room size and the follow camera
+godot --path . -s tools/room_shots.gd -- /path/prefix 1 pool   # a run room (index, optional shape) from its corners: size, shape, camera
 python3 tools/make_coin.py                                 # redraw the placeholder coin pickup
 gdparse scripts/*.gd && gdlint scripts                     # GDScript syntax and style (pip install gdtoolkit)
 godot --path . --import                                    # import assets (first time / after adding files)
@@ -55,7 +55,7 @@ You cannot judge visuals by reading code. Capture a screenshot, look at it, then
 
 Phase 0 (style test) is done: the user ran it and the look is approved (pixel HD-2D, real art for player in four directions, the Drowned Thing, floor, wall). Known open item: the torch-light block seen once, not reproducible. Phase 1 combat slice is done and playtested by the user: main scene is `scenes/slice.tscn`, see `docs/PHASE1.md` (includes pause, death screen and placeholder SFX from `tools/make_placeholder_sfx.py`). Phase 2 (run structure) is built but untested in Godot: see `docs/PHASE2.md`; the boss now has real art and a seal-plus-melee attack set (see the boss section there). Phase 3 (sanity) first pass is built (loads and runs headless in Godot 4.3 without script errors; visuals still unverified): see `docs/SANITY.md` (meter with accelerating loss, thresholds, mood shifts, Pale Watcher and Drowned Cantor Witnesses with real art, shrines, hallucinations; the 0-sanity final stand is the Hollow Self boss fight, see docs/SANITY.md). Phase 4 (the Manor) first build is done: save file, Coin, see `docs/MANOR.md`. The Manor is one open floor plan (`data/manor_layout.json`, `scripts/manor_map.gd`: rooms open off the great hall, stairs down to the Crypt and the cellar, following camera, walls between rooms fade while you are in the room they hide). Blood and the two starter abilities (Blood Plague, Wave of Blood) are built (0.6.1-0.6.3: globe HUD, Blood drains in combat, Blood Plague is a hold-to-aim skill shot),
 see `docs/ABILITIES.md`. The Training Yard room and its Blood Basin loadout picker are built (`docs/MANOR.md`); next are
-the abilities it teaches (Feral Thirst first, then Blood Price, Hemorrhage), then the in-run vendor, then Servants' quarters. Data lives in `data/`. `docs/STYLE_TEST.md` has the asset pipeline notes.
+the abilities it teaches (Feral Thirst first, then Blood Price, Hemorrhage), then the in-run vendor, then Servants' quarters. Run rooms are bigger than the screen and take random shapes (pits, masonry notches): see `docs/PHASE2.md`. Data lives in `data/`. `docs/STYLE_TEST.md` has the asset pipeline notes.
 
 ## Local Windows machine
 

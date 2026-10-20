@@ -14,6 +14,7 @@ var _dmg := {}
 var _room_time := {}
 var _hp_at_start := {}
 var _sanity_at_start := {}
+var _shapes := {}  # room number -> the floor shape it took (data/room_shapes.json)
 var _min_sanity := 100.0
 var _kills := 0
 var _potions := 0
@@ -40,6 +41,10 @@ func room_entered(room_number: int, hp: float, max_hp: float, sanity_value: floa
 	_room = room_number
 	_hp_at_start[str(room_number)] = snappedf(hp / max_hp * 100.0, 0.1)
 	_sanity_at_start[str(room_number)] = snappedf(sanity_value, 0.1)
+
+
+func room_shaped(shape_id: String) -> void:
+	_shapes[str(_room)] = shape_id
 
 
 func hurt(amount: float) -> void:
@@ -84,7 +89,7 @@ func finish(outcome: String, hp: float, max_hp: float, sanity_value: float, extr
 		"sanity_end": snappedf(sanity_value, 0.1), "sanity_min": snappedf(_min_sanity, 0.1),
 		"sanity_before_pact": snappedf(_sanity_before_pact, 0.1), "stand": _stand, "stand_won": _stand_won,
 		"kills": _kills, "potions": _potions, "abilities_used": _abilities,
-		"dmg_by_room": _round(_dmg), "time_by_room": _round(_room_time),
+		"dmg_by_room": _round(_dmg), "time_by_room": _round(_room_time), "shapes": _shapes,
 		"hp_pct_at_room_start": _hp_at_start, "sanity_at_room_start": _sanity_at_start,
 	}
 	data.merge(extra)  # coin earned / banked / lost, from the run purse

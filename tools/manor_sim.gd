@@ -99,6 +99,7 @@ func _run() -> void:
 	Engine.set_meta(&"meta_tiers", {"library": 1, "chapel": 2, "crypt": 3})
 	Engine.set_meta(&"meta_loadout", ["wave_of_blood", "blood_plague"])
 	var slice: Node3D = (load("res://scenes/slice.tscn") as PackedScene).instantiate()
+	slice.force_shape = "hall"  # the positions below assume an open floor
 	root.add_child(slice)
 	await create_timer(0.5).timeout
 	_check("the run equips the Manor's loadout", slice.abilities.loadout == ["wave_of_blood", "blood_plague"])
