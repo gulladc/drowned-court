@@ -66,7 +66,7 @@ by the cellar door shows the current loadout. The run log records `loadout`.
 The Library holds back six of the twelve pacts. They start locked and the Sanctum never offers them. The six pacts that
 start unlocked cover all three patrons.
 
-## The hub and the rooms (open plan, branch `manor-open`)
+## The hub and the rooms (open plan)
 
 `scenes/manor.tscn` + `scripts/manor.gd`, built on `style_test.gd` for the look. Above ground the Manor is **one open
 floor plan** (the user's sketch, Oct 2026) instead of a hall with a wall of doors: rooms flow into each other.
@@ -84,9 +84,12 @@ floor plan** (the user's sketch, Oct 2026) instead of a hall with a wall of door
   openings (walkable rects bridging the gap; `blocked` ones get a barricade), stairs (walkable rects with a trigger and a
   `down` direction), each room's furnishing spot, the Basin, candle spots and the arrival points per stairs.
 - `scripts/manor_map.gd` builds it: a walkable grid (collision slides along walls), a floor cut away outside the plan and
-  over the stairs, and the walls. **Walls are cut-aways**: a wall block is only as tall as the blocked ground north of it
-  allows (`tan 50` per cell of it, 0.5 to 4 m), so from the tilted camera no wall hides floor. Outer north walls stand
-  full height, dividers between rooms are knee-high, all with a pale stone cap so they read as walls. Stairs are steps
+  over the stairs, and the walls, each with a pale stone cap. **Walls between rooms stand full height and solid, and
+  fade** (alpha-hash dither, `FADED_ALPHA`) while you are in the room whose floor they hide (the 4 cells north of them),
+  so from the hall you see only part of the Library, and inside it the wall dithers away. In an opening or on stairs
+  the room you came from counts. Outer walls (no floor south of them) are cut down instead: only as tall as the blocked
+  ground north of them allows (`tan 50` per cell, 0.5 to 4 m), so the outer north walls stand full height and the south
+  edge is knee-high. Stairs are steps
   going down into the dark with a coloured light at the bottom.
 - The camera follows the hero, clamped to the plan's edges. Walking into a room names it (and its tier); there are no
   doors to announce it.

@@ -1,15 +1,21 @@
 extends Node3D
 ## The open Manor's floor plan (data/manor_layout.json): areas that flow into each other through openings, and stairs
 ## that lead elsewhere (the Crypt, the cellar). Builds a one-metre walkable grid from the rects, then the floor and the
-## walls from it: every blocked cell next to floor becomes a wall block. A wall is only as tall as the blocked ground
-## north of it allows, so from the tilted camera it never hides floor behind it: outer north walls stand full height,
-## dividers between rooms are knee-high cut-aways. manor.gd asks it for collision, triggers and which area you are in.
+## walls from it: every blocked cell next to floor becomes a wall block. Walls between rooms stand full height and
+## solid, and fade to a dither while you are in a room whose floor they hide, so from the tilted camera you always see
+## the room you are in and only part of the next (update_fade). Outer walls are only as tall as the blocked ground
+## north of them allows, so they never hide floor (outer north walls stand full height, the south edge is a knee-high
+## cut-away).
+## manor.gd asks it for collision, triggers and which area you are in.
 
 const TILE_PX := 32
 const MARGIN := 2  # cells of blocked ground kept around the plan, so the outer walls have room
 const WALL_MAX := 4.0
 const WALL_MIN := 0.5
 const HIDE_RATIO := 1.19  # tan(50 deg): a wall h tall hides h / 1.19 of floor behind it from the camera
+const HIDE_CELLS := 4  # floor up to this many cells north of a full-height wall is hidden by it
+const FADED_ALPHA := 0.15  # a wall hiding the floor of the room you are in, dithered (alpha hash)
+const FADE_SPEED := 3.0
 const STEP_DEPTH := 0.5
 const STEP_DROP := 0.22
 
@@ -19,6 +25,7 @@ var size := Vector2i.ZERO
 var _open := PackedByteArray()  # 1 where the hero may stand
 var _floor := PackedByteArray()  # 1 where there is floor to see: open cells plus sealed rooms and blocked openings
 var _stair := PackedByteArray()  # 1 on stair cells: their floor is cut away to show the steps going down
+var _fade_groups: Array[Dictionary] = []  # {areas: Array[String], mats: [wall, cap], alpha}: walls hiding those areas
 
 
 func setup(p_layout: Dictionary) -> void:
@@ -91,7 +98,7 @@ func stairs(id: String) -> Dictionary:
 
 # ------------------------------------------------------------------- building ---
 ## Floor (one textured plane, cut away where nothing walkable is), walls, stairs and barricades.
-func build(floor_tile: Image, wall_mat: Material, wet_floor: Callable) -> void:
+func build(floor_tile: Image, wall_mat: StandardMaterial3D, wet_floor: Callable) -> void:
 	var img := Image.create(size.x * TILE_PX, size.y * TILE_PX, false, Image.FORMAT_RGBA8)
 	var step := floor_tile.get_width()
 	for y in range(0, img.get_height(), step):
@@ -128,36 +135,98 @@ func build(floor_tile: Image, wall_mat: Material, wet_floor: Callable) -> void:
 			_build_barricade(_rect(o["rect"]), str(o["blocked"]))
 
 
-func _build_walls(wall_mat: Material) -> void:
-	var cap_mat := StandardMaterial3D.new()  # a pale stone cap, so the tops of the cut-away walls read as walls
+## Fades the walls that hide the floor of `area_id` (the room the hero is in) and brings the others back.
+func update_fade(area_id: String, delta: float) -> void:
+	for g in _fade_groups:
+		var want := FADED_ALPHA if (g["areas"] as Array).has(area_id) else 1.0
+		var a := move_toward(float(g["alpha"]), want, FADE_SPEED * delta)
+		if is_equal_approx(a, float(g["alpha"])):
+			continue
+		g["alpha"] = a
+		for m: StandardMaterial3D in g["mats"]:
+			m.albedo_color.a = a
+
+
+## Snaps every wall to its faded or solid state at once (on arriving).
+func snap_fade(area_id: String) -> void:
+	update_fade(area_id, 999.0)
+
+
+## The areas whose floor this full-height wall would hide (empty for outer walls, which are cut down instead).
+func hidden_areas(cell: Vector2i) -> Array[String]:
+	var out: Array[String] = []
+	if not (_cell_on(_floor, cell + Vector2i(0, 1)) or _cell_on(_floor, cell + Vector2i(0, 2))):
+		return out  # nothing on its south side: an outer wall
+	for k in range(1, HIDE_CELLS + 1):
+		var c := cell - Vector2i(0, k)
+		if _cell_on(_floor, c):
+			for id in _areas_of(c):
+				if not out.has(id):
+					out.append(id)
+	out.sort()
+	return out
+
+
+func _build_walls(wall_mat: StandardMaterial3D) -> void:
+	var cap_mat := StandardMaterial3D.new()  # a pale stone cap, so the tops of the walls read as walls
 	cap_mat.albedo_color = Color(0.3, 0.28, 0.34)
 	cap_mat.emission_enabled = true
 	cap_mat.emission = Color(0.07, 0.06, 0.09)
 	cap_mat.roughness = 0.95
 	var cap := BoxMesh.new()
 	cap.size = Vector3(1.0, 0.08, 1.0)
+	var groups := {}  # sorted hidden area ids joined -> index into _fade_groups
 	for gy in size.y:
 		for gx in size.x:
 			var cell := origin + Vector2i(gx, gy)
 			if _cell_on(_floor, cell) or not _touches_floor(cell):
 				continue
+			var mats: Array = [wall_mat, cap_mat]
 			var h := clampf(float(_blocked_run_north(cell)) * HIDE_RATIO, WALL_MIN, WALL_MAX)
+			var hides := hidden_areas(cell)
+			if not hides.is_empty():  # between rooms: full height, fading with the room it hides
+				h = WALL_MAX
+				var key := ",".join(hides)
+				if not groups.has(key):
+					groups[key] = _fade_groups.size()
+					_fade_groups.append({"areas": hides, "mats": [_fadeable(wall_mat), _fadeable(cap_mat)], "alpha": 1.0})
+				mats = _fade_groups[groups[key]]["mats"]
 			var box := BoxMesh.new()
 			box.size = Vector3(1.0, h, 1.0)
 			var node := MeshInstance3D.new()
 			node.mesh = box
-			node.material_override = wall_mat
+			node.material_override = mats[0]
 			node.position = Vector3(cell.x + 0.5, h / 2.0, cell.y + 0.5)
 			add_child(node)
 			var top := MeshInstance3D.new()
 			top.mesh = cap
-			top.material_override = cap_mat
+			top.material_override = mats[1]
 			top.position = Vector3(cell.x + 0.5, h + 0.04, cell.y + 0.5)
 			add_child(top)
 
 
+## A copy of `mat` that can fade: alpha hash dithers it (pixel-art friendly, no sorting trouble) while staying solid
+## at alpha 1.
+func _fadeable(mat: StandardMaterial3D) -> StandardMaterial3D:
+	var m := mat.duplicate() as StandardMaterial3D
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
+	return m
+
+
+## The areas a floor cell belongs to: its area, or for an opening or stair cell the areas right beside it.
+func _areas_of(cell: Vector2i) -> Array[String]:
+	var out: Array[String] = []
+	for grow in [0, 1]:
+		for a: Dictionary in layout["areas"]:
+			if _rect(a["rect"]).grow(grow).has_point(cell):
+				out.append(str(a["id"]))
+		if not out.is_empty():
+			return out
+	return out
+
+
 ## Steps going down from the hall's floor into the dark, across the stair rect in its "down" direction.
-func _build_steps(s: Dictionary, mat: Material) -> void:
+func _build_steps(s: Dictionary, mat: StandardMaterial3D) -> void:
 	var cells := _stair_cells(s)
 	var east := str(s["down"]) == "east"
 	var length := cells.size.x if east else cells.size.y

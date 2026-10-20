@@ -74,6 +74,8 @@ func _ready() -> void:
 	add_child(_loadout_menu)
 	_build_hud()
 	_in_area = _area_id_at(hero.global_position)
+	if map != null:
+		map.snap_fade(_in_area)
 	if area == HALL and meta.runs == 0 and meta.coin == 0:
 		_show_message(str(meta.data.get("intro", "")), 5.0)
 
@@ -325,6 +327,8 @@ func _show_message(text: String, seconds: float) -> void:
 # ---------------------------------------------------------------------- runtime ---
 func _tick(delta: float) -> void:
 	_follow_camera(delta)
+	if map != null:
+		map.update_fade(_in_area, delta)  # in an opening or on stairs this is still the room you came from
 	if _leaving or _menu.is_open() or _loadout_menu.is_open():
 		return
 	_name_area()

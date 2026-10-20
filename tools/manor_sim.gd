@@ -139,8 +139,15 @@ func _run() -> void:
 	_check("the open hall holds every room above ground plus the Blood Basin", manor.stations.size() == 4)
 	manor.hero.global_position = Vector3(-5.0, 0.0, -4.5)
 	await process_frame
+	var lib_walls: Dictionary = {}
+	for g: Dictionary in manor.map._fade_groups:
+		if g["areas"] == ["library"]:
+			lib_walls = g
+	_check("the wall hiding the Library floor is solid from the hall",
+		not lib_walls.is_empty() and lib_walls["alpha"] == 1.0)
 	var reached := await _walk(manor, Vector2.LEFT, 120)
 	_check("the hall opens into the Library (walked to x %.1f)" % reached.x, reached.x < -8.0)
+	_check("in the Library that wall fades (alpha %.2f)" % lib_walls["alpha"], float(lib_walls["alpha"]) < 0.3)
 	manor.hero.global_position = Vector3(-5.0, 0.0, -1.5)  # between the Library and Chapel openings
 	await process_frame
 	reached = await _walk(manor, Vector2.LEFT, 60)
