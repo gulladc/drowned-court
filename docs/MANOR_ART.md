@@ -1,0 +1,109 @@
+# Manor art pass: PixelLab prompts
+
+Everything in the Manor except the candles, the hero and the stone floor/brick wall is placeholder 3D boxes. This is
+the shopping list, in priority order, with a prompt for each. Save what you keep in `raw/manor/` under the file name
+given; I import it (palette, cleanup), wire it in and take screenshots.
+
+## How the Manor uses art (read once)
+
+- **Scale: 32 px = 1 m.** The hero is about 64 px tall (2 m). A doorway is ~3 m wide, a bookshelf ~3 m tall.
+- **Camera: fixed, tilted about 50 degrees, looking north.** Two kinds of art follow from that:
+  - **Upright things** (furniture, dummies, the basin, beams) are flat sprites standing up and leaning slightly toward the
+    camera, like the candles and the hero. Draw them **front-facing, seen a little from above (3/4 view)**. In PixelLab
+    pick the *low top-down* view (or "front, high angle" in a plain image prompt). Feet / base at the bottom edge.
+  - **Flat things** (floor tiles, rugs, floor decals, wall tops) lie on the floor. Draw them **straight top-down**
+    (*high top-down* / top-down tileset).
+- **Transparent background** on everything except seamless tiles. Hard pixel edges, no anti-aliasing.
+- **Colours:** stay muted (the shared style sentence). I build a Manor palette from what you keep, like the floor art's
+  `gothic_floor.json`, so you do not need to match exact colours, only the mood.
+- **Ruined and restored:** each room's centrepiece needs **two images of the same object**, same size and framing:
+  *ruined* (under a dust sheet, broken) and *restored*. Make the restored one first, then use it as the reference /
+  init image for the ruined one so they line up. Candles and light still mark each tier in between.
+- Generate several, keep the best; bring me rejects too if a detail is right, I can composite.
+
+**Shared style sentence** (end every prompt with it; same one as the run art):
+> dark gothic horror pixel art, limited muted palette with deep purples, charcoal, crimson and teal accents, hard pixel
+> edges, no anti-aliasing, no outline glow
+
+Add `transparent background` for objects, and `seamless tileable texture` for tiles.
+
+---
+
+## 1. Floor tiles (highest impact)
+
+Seamless 32x32, straight top-down, one per room so each room reads as a different place the moment you walk in.
+PixelLab: the **Tileset** tool (as for the current stone floor), keep the fill tile. Code change on my side: a floor per
+area (small).
+
+| File | Room | Prompt |
+|---|---|---|
+| `floor_hall.png` | Great Hall | seamless tileable top-down floor texture, 32x32, large worn grey-blue flagstones of a ruined noble great hall, faint old wax and dirt in the joints, a few hairline cracks, [style] |
+| `floor_library.png` | Library | seamless tileable top-down floor texture, 32x32, dark oak parquet in a herringbone pattern, scuffed and dusty, warped boards, [style] |
+| `floor_chapel.png` | Chapel | seamless tileable top-down floor texture, 32x32, cold pale stone chapel tiles in a diamond pattern with dark slate inlay, worn smooth, damp stains, [style] |
+| `floor_yard.png` | Training Yard | seamless tileable top-down ground texture, 32x32, packed dark sand and dirt of an old training yard, scattered straw, small pebbles, boot scuffs, [style] |
+| `floor_servants.png` | Servants' quarters | seamless tileable top-down floor texture, 32x32, rough narrow pine floorboards, rotten and stained, gaps between boards, [style] |
+
+Optional variants for any of them (cracked, stained) as extra tiles: I mix them in at random so big rooms do not
+look repetitive.
+
+## 2. Walls and wall tops
+
+The walls are boxes textured all round with one tile (world-space, 32 px per metre).
+
+| File | Prompt |
+|---|---|
+| `wall_manor.png` (32x32 or 48x48) | seamless tileable gothic manor wall texture, front view, dark cut stone blocks with mortar, moss and water stains, a little crumbling, [style] |
+| `wall_library.png` (optional) | seamless tileable wall texture, front view, dark carved wood panelling, tall vertical panels, worn varnish, [style] |
+| `wall_top.png` 32x32 | seamless tileable top-down texture, 32x32, the flat top of a thick stone wall: weathered coping stones, cracked, dusty, [style] |
+
+`wall_top` replaces the plain grey cap you see on every wall, so it matters more than it sounds.
+
+## 3. Room centrepieces (ruined + restored each)
+
+Upright, front-facing 3/4 view, transparent background, base at the bottom. Two files each: `_ruined` and `_restored`.
+
+| Files | Size (px) | Restored prompt | Ruined prompt (use restored as reference) |
+|---|---|---|---|
+| `bookshelf_*.png` | 96 wide x 112 tall | tall gothic bookcase of dark carved oak, front view seen slightly from above, packed with old leather books, a ladder rail, brass fittings, candle on a shelf, [style], transparent background | the same bookcase ruined: draped in a grey dust sheet, books spilled on the floor, a broken shelf, cobwebs, [style], transparent background |
+| `altar_*.png` | 96 x 96 | gothic stone family altar, front view seen slightly from above, white altar cloth with crimson trim, tall brass cross and two candlesticks, carved stone front, [style], transparent background | the same altar ruined: covered by a stained dust sheet, cross fallen over, wax puddles, cracked stone, [style], transparent background |
+| `tomb_*.png` | 96 x 64 | stone sarcophagus of a noble family, front view seen slightly from above, carved lid with a sleeping effigy, family crest on the side, [style], transparent background | the same sarcophagus ruined: lid pushed askew, cracked, dust sheet half over it, rubble, [style], transparent background |
+| `dummy_*.png` | 48 x 72 | straw training dummy on a wooden post, crossbar arms, sackcloth head with a painted target, front view seen slightly from above, [style], transparent background | the same dummy ruined: slumped and split, straw spilling out, arm hanging off, [style], transparent background |
+
+## 4. Room props (one state; tinted by the room's tier in code)
+
+| File | Size (px) | Prompt (end with [style], transparent background) |
+|---|---|---|
+| `blood_basin.png` | 48 x 56 | stone pedestal basin filled with dark glossy blood, carved runes on the rim, a faint red glow, front view seen slightly from above |
+| `reading_table.png` | 64 x 40 | heavy wooden reading table with an open book and a candle stub, front view seen slightly from above |
+| `side_shelf.png` | 32 x 96 | narrow tall bookshelf seen from the side, end-on, books visible on its edge, for along a wall |
+| `pew.png` | 64 x 40 | wooden chapel pew with a high carved back, front view from behind seen slightly from above |
+| `small_tomb.png` | 64 x 40 | small stone burial slab with an inscription, seen slightly from above |
+| `weapon_rack.png` | 48 x 64 | wooden weapon rack holding practice swords and a spear, front view seen slightly from above |
+| `fallen_beams.png` | 64 x 64 | pile of fallen charred roof beams and broken planks blocking a doorway, seen slightly from above |
+| `candelabra.png` | 24 x 56 | tall iron floor candelabra with three candles, front view (lit; I add the light) |
+
+## 5. Flat floor pieces (straight top-down, transparent background)
+
+| File | Size (px) | Prompt (end with [style], transparent background) |
+|---|---|---|
+| `rug_library.png` | 96 x 128 | top-down view of a long faded crimson rug with a gold border and frayed edges |
+| `rug_chapel.png` | 64 x 144 | top-down view of a narrow purple aisle runner, worn through in places |
+| `decal_dust.png` | ~48 | top-down view of a patch of grey dust and cobweb strands on a floor |
+| `decal_papers.png` | ~48 | top-down view of scattered yellowed letters and torn book pages |
+| `decal_wax.png` | ~32 | top-down view of old candle wax drips and a melted stub |
+| `decal_straw.png` | ~48 | top-down view of loose scattered straw |
+
+## 6. Later (not needed yet)
+
+- Stairs: the steps are 3D blocks today; a `stair_step.png` (seamless top-down worn stone step edge) would texture them.
+- The Crypt below ground and the Servants' quarters get their own pass when they are built out.
+- Wall hangings (portraits, banners) need wall decals, which the code does not support yet.
+
+## Suggested order
+
+1. `floor_hall`, `floor_library`, `floor_chapel`, `floor_yard` and `wall_top`: biggest visual change for the least art.
+2. The four centrepieces (ruined + restored), then the Blood Basin.
+3. Props and rugs, then decals.
+
+Bring me batch 1 and I will wire per-room floors and the new wall tops, so you can judge them in the game before
+doing the rest.
