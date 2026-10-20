@@ -15,6 +15,13 @@ const SpriteFactory := preload("res://scripts/sprite_factory.gd")
 const TILE_PX := 32
 const TILESETS := "res://assets/tiles/manor/%s"
 const BEAMS := "res://assets/props/manor/fallen_beams.png"
+const WINDOW := "res://assets/props/manor/window.png"
+const RAY_SHADER := "res://assets/shaders/light_ray.gdshader"
+const WINDOW_SILL := 1.4  # metres from the floor to the bottom of a window
+const RAY_DIR := Vector3(0.16, -0.7, 0.7)  # light falls in from the north, high up, toward the camera
+const RAY_COLOR := Color(1.0, 0.34, 0.3)
+# The sheets of one shaft: [x offset, width at the window, width on the floor, strength].
+const RAY_SHEETS := [[-0.2, 0.5, 1.5, 0.16], [0.0, 0.8, 2.2, 0.12], [0.22, 0.45, 1.3, 0.18]]
 const MARGIN := 2  # cells of blocked ground kept around the plan, so the outer walls have room
 const WALL_MAX := 4.0
 const WALL_MIN := 0.5
@@ -141,6 +148,7 @@ func build(floor_tile: Image, wall_mat: StandardMaterial3D, wet_floor: Callable)
 	floor_node.position = Vector3(bounds().get_center().x, 0.0, bounds().get_center().y)
 	add_child(floor_node)
 	_build_walls()
+	_build_windows()
 	for s: Dictionary in layout["stairs"]:
 		_build_steps(s, wall_mat)
 	for o: Dictionary in layout["openings"]:
@@ -367,6 +375,73 @@ func _build_steps(s: Dictionary, mat: StandardMaterial3D) -> void:
 	var entry := Vector2(cells.position.x - 0.6, cells.get_center().y) if east else Vector2(
 		cells.get_center().x, cells.end.y + 0.4)
 	label.position = Vector3(entry.x, 0.3, entry.y)
+
+
+## Windows set into north walls ("windows": [x, z] with z the floor's north edge), each with a red shaft of light
+## falling through it onto the floor: additive sheets for the shaft, a spotlight for the pool and the fog.
+func _build_windows() -> void:
+	if not layout.has("windows") or not ResourceLoader.exists(WINDOW):
+		return
+	var tex := load(WINDOW) as Texture2D
+	var tall := tex.get_height() / float(TILE_PX)
+	var shader := load(RAY_SHADER) as Shader
+	var dir := RAY_DIR.normalized()
+	for w: Array in layout["windows"]:
+		var x := float(w[0])
+		var z := float(w[1])
+		var glass := Sprite3D.new()
+		glass.texture = tex
+		glass.pixel_size = 1.0 / TILE_PX
+		glass.shaded = false
+		glass.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		glass.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		glass.position = Vector3(x, WINDOW_SILL + tall / 2.0, z + 0.02)
+		add_child(glass)
+		var start := Vector3(x, WINDOW_SILL + tall * 0.55, z + 0.05)
+		for i in RAY_SHEETS.size():
+			var sheet: Array = RAY_SHEETS[i]
+			var ray := _ray_mesh(start + Vector3(float(sheet[0]), 0.0, 0.0), dir, float(sheet[1]), float(sheet[2]))
+			_add_ray(ray, float(sheet[3]), shader, i + x)
+		var spot := SpotLight3D.new()
+		spot.light_color = RAY_COLOR
+		spot.light_energy = 5.0
+		spot.light_volumetric_fog_energy = 3.0
+		spot.spot_range = 8.0
+		spot.spot_angle = 20.0
+		spot.spot_attenuation = 0.8
+		spot.position = start + dir * 0.3
+		spot.basis = Basis.looking_at(dir, Vector3.UP)
+		add_child(spot)
+
+
+## One sheet of a light shaft from `start` along `dir` down to the floor, widening as it falls, facing the camera as
+## far as it can. UV.y is 0 at the window and 1 on the floor.
+func _ray_mesh(start: Vector3, dir: Vector3, top_w: float, floor_w: float) -> ArrayMesh:
+	var end := start + dir * (start.y / -dir.y)
+	var up := -dir
+	var across := (Vector3.RIGHT - up * up.x).normalized()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var corners := [
+		[start - across * top_w / 2.0, Vector2(0.0, 0.0)], [start + across * top_w / 2.0, Vector2(1.0, 0.0)],
+		[end + across * floor_w / 2.0, Vector2(1.0, 1.0)], [end - across * floor_w / 2.0, Vector2(0.0, 1.0)]]
+	for k: int in [0, 1, 2, 0, 2, 3]:
+		st.set_uv(corners[k][1])
+		st.add_vertex(corners[k][0])
+	return st.commit()
+
+
+func _add_ray(mesh: ArrayMesh, strength: float, shader: Shader, seed_value: float) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("tint", RAY_COLOR)
+	mat.set_shader_parameter("strength", strength)
+	mat.set_shader_parameter("seed", seed_value * 0.37)
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
 
 
 ## A heap of fallen beams across a sealed opening, with the name of what lies beyond.

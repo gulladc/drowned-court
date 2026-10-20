@@ -42,6 +42,8 @@ func apply_environment(env: Environment, moon: DirectionalLight3D) -> void:
 	env.volumetric_fog_albedo = _col("fog", "albedo", [0.5, 0.58, 0.72])
 	env.adjustment_contrast = float(_v("grade", "contrast", 1.12))
 	env.adjustment_saturation = float(_v("grade", "saturation", 0.9))
+	env.adjustment_brightness = float(_v("grade", "brightness", 1.0))
+	env.tonemap_exposure = float(_v("grade", "exposure", 1.0))
 	var tone := float(_v("grade", "split_tone", 0.5))
 	if tone > 0.0:
 		_lut = _grade_lut(tone)

@@ -31,7 +31,7 @@ const CAM_FOLLOW := 4.0
 const AMBIENT := {  # per-room tint of the dark
 	"shelf": Color(0.3, 0.22, 0.17), "altar": Color(0.2, 0.18, 0.36), "tomb": Color(0.18, 0.26, 0.26),
 	"yard": Color(0.3, 0.27, 0.22)}
-const CANDLE_DIM := 0.45  # the Manor is mostly dark: only a few candles still burn
+const CANDLE_DIM := 0.6  # the Manor is mostly dark: only a few candles still burn
 
 var hero: Node3D
 var mods := {"hurt_taken": 1.0}  # the player actor reads this from its world

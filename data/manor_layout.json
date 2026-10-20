@@ -1,5 +1,5 @@
 {
-	"_doc": "The Manor's floor plan, read by scripts/manor_map.gd (see docs/MANOR.md). One cell is one metre. Rects are [x0, z0, x1, z1] in cells, end exclusive; +z is toward the camera (south). Areas sit one cell apart: that cell becomes wall, and an opening is a walkable rect bridging it. Stairs are walkable rects whose trigger leads elsewhere. floor / wall / wall_top name art in assets/tiles/manor (tools/make_manor_assets.py), per area or for the whole plan; missing art falls back to the stone floor and brick wall. decals: [art, x, z] lying on the floor.",
+	"_doc": "The Manor's floor plan, read by scripts/manor_map.gd (see docs/MANOR.md). One cell is one metre. Rects are [x0, z0, x1, z1] in cells, end exclusive; +z is toward the camera (south). Areas sit one cell apart: that cell becomes wall, and an opening is a walkable rect bridging it. Stairs are walkable rects whose trigger leads elsewhere. floor / wall / wall_top name art in assets/tiles/manor (tools/make_manor_assets.py), per area or for the whole plan; missing art falls back to the stone floor and brick wall. decals: [art, x, z] lying on the floor. windows: [x, z] set into the north wall whose face is at z (the floor's north edge), with a red shaft of light.",
 	"floor": "floor_hall",
 	"wall": "wall_manor",
 	"wall_top": "wall_top",
@@ -25,6 +25,7 @@
 		{"id": "cellar", "label": "THE CELLAR\ndescend", "rect": [-2, -11, 1, -7], "down": "north", "trigger": [-2, -11, 1, -9]},
 		{"id": "crypt", "label": "THE CRYPT", "rect": [6, -1, 10, 2], "down": "east", "trigger": [8, -1, 10, 2]}
 	],
+	"windows": [[-4.5, -7], [3.5, -7], [-13.6, -9], [-9.4, -9]],
 	"spawn": {"start": [0.0, 3.0], "cellar": [-0.5, -5.0], "crypt": [4.5, 0.5]},
 	"underground": ["crypt"]
 }
