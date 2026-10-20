@@ -33,6 +33,31 @@ static func stand_sprite(sprite: SpriteBase3D, height_px: int, shaded: bool) -> 
 	return root
 
 
+## A still sprite standing on the floor at `scale` times the usual pixel size (32 px per metre), lit by the scene.
+static func upright(tex: Texture2D, scale := 1.0) -> Node3D:
+	var s := Sprite3D.new()
+	s.texture = tex
+	var root := stand_sprite(s, tex.get_height(), true)
+	s.pixel_size *= scale
+	s.position.y *= scale
+	return root
+
+
+## A still sprite lying flat on the floor (rugs, dust, papers), its top edge to the north. `lift` keeps stacked
+## pieces from flickering into each other.
+static func flat(tex: Texture2D, scale := 1.0, lift := 0.01) -> Sprite3D:
+	var s := Sprite3D.new()
+	s.texture = tex
+	s.pixel_size = scale / PIXELS_PER_METER
+	s.shaded = true
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	s.rotation_degrees.x = -90.0
+	s.position.y = lift
+	return s
+
+
 static func make_animated(sheet_name: String) -> AnimatedSprite3D:
 	var meta := load_json("res://assets/sprites/%s.json" % sheet_name)
 	var tex := load("res://assets/sprites/%s" % meta["image"]) as Texture2D

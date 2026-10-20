@@ -35,7 +35,7 @@ func _scene(area: String) -> Node3D:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var area: String = args[1] if args.size() > 1 else "hall"
-	Engine.set_meta(&"meta_tiers", {"library": 1, "chapel": 0, "crypt": 3})
+	Engine.set_meta(&"meta_tiers", {"library": 1, "chapel": 0, "crypt": 3, "training_yard": 1})
 	var manor: Node3D = await _scene(area)
 	await _shot(area)
 	if area == "hall":  # walk the open plan: one shot per spot, camera snapped to the hero

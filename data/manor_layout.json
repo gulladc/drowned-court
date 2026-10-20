@@ -1,13 +1,19 @@
 {
-	"_doc": "The Manor's floor plan, read by scripts/manor_map.gd (see docs/MANOR.md). One cell is one metre. Rects are [x0, z0, x1, z1] in cells, end exclusive; +z is toward the camera (south). Areas sit one cell apart: that cell becomes wall, and an opening is a walkable rect bridging it. Stairs are walkable rects whose trigger leads elsewhere.",
+	"_doc": "The Manor's floor plan, read by scripts/manor_map.gd (see docs/MANOR.md). One cell is one metre. Rects are [x0, z0, x1, z1] in cells, end exclusive; +z is toward the camera (south). Areas sit one cell apart: that cell becomes wall, and an opening is a walkable rect bridging it. Stairs are walkable rects whose trigger leads elsewhere. floor / wall / wall_top name art in assets/tiles/manor (tools/make_manor_assets.py), per area or for the whole plan; missing art falls back to the stone floor and brick wall. decals: [art, x, z] lying on the floor.",
+	"floor": "floor_hall",
+	"wall": "wall_manor",
+	"wall_top": "wall_top",
 	"areas": [
 		{"id": "hall", "name": "The Great Hall", "rect": [-6, -7, 6, 8],
-			"candles": [[0.15, 0.0], [0.85, 0.0], [0.04, 5.0], [0.96, 4.0], [0.04, 11.0], [0.96, 11.5], [0.5, 13.6]]},
-		{"id": "library", "name": "The Library", "rect": [-16, -9, -7, -1], "room": "library", "station": [-11.5, -7.2]},
-		{"id": "chapel", "name": "The Chapel", "rect": [-16, 0, -7, 8], "room": "chapel", "station": [-11.5, 1.4]},
+			"candles": [[0.15, 0.0], [0.85, 0.0], [0.04, 5.0], [0.96, 4.0], [0.04, 11.0], [0.96, 11.5], [0.5, 13.6]],
+			"decals": [["decal_dust", -4.6, -5.4], ["decal_dust", 4.4, 6.6], ["decal_wax", -5.3, -1.4], ["decal_wax", 5.2, 2.6]]},
+		{"id": "library", "name": "The Library", "rect": [-16, -9, -7, -1], "room": "library", "station": [-11.5, -7.2],
+			"floor": "floor_library", "wall": "wall_library"},
+		{"id": "chapel", "name": "The Chapel", "rect": [-16, 0, -7, 8], "room": "chapel", "station": [-11.5, 1.4], "floor": "floor_chapel"},
 		{"id": "training_yard", "name": "The Training Yard", "rect": [7, -13, 19, -4], "room": "training_yard",
-			"station": [12.5, -10.8], "basin": [9.0, -7.0]},
-		{"id": "servants", "name": "The Servants' Quarters", "rect": [7, 4, 18, 13]}
+			"station": [12.5, -10.8], "basin": [9.0, -7.0], "floor": "floor_yard"},
+		{"id": "servants", "name": "The Servants' Quarters", "rect": [7, 4, 18, 13], "floor": "floor_servants",
+			"decals": [["decal_dust", 10.0, 6.5], ["decal_dust", 14.5, 10.0]]}
 	],
 	"openings": [
 		{"rect": [-7, -6, -6, -3]},

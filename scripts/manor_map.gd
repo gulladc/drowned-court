@@ -6,9 +6,15 @@ extends Node3D
 ## the room you are in and only part of the next (update_fade). Outer walls are only as tall as the blocked ground
 ## north of them allows, so they never hide floor (outer north walls stand full height, the south edge is a knee-high
 ## cut-away).
+## Each area can name its own floor and wall art (tools/make_manor_assets.py tilesets, mixed at random per tile); art
+## that is not there yet falls back to the stone floor and brick wall.
 ## manor.gd asks it for collision, triggers and which area you are in.
 
+const SpriteFactory := preload("res://scripts/sprite_factory.gd")
+
 const TILE_PX := 32
+const TILESETS := "res://assets/tiles/manor/%s"
+const BEAMS := "res://assets/props/manor/fallen_beams.png"
 const MARGIN := 2  # cells of blocked ground kept around the plan, so the outer walls have room
 const WALL_MAX := 4.0
 const WALL_MIN := 0.5
@@ -26,6 +32,7 @@ var _open := PackedByteArray()  # 1 where the hero may stand
 var _floor := PackedByteArray()  # 1 where there is floor to see: open cells plus sealed rooms and blocked openings
 var _stair := PackedByteArray()  # 1 on stair cells: their floor is cut away to show the steps going down
 var _fade_groups: Array[Dictionary] = []  # {areas: Array[String], mats: [wall, cap], alpha}: walls hiding those areas
+var _wall_mats := {}  # wall art name -> material (the fallback brick under "")
 
 
 func setup(p_layout: Dictionary) -> void:
@@ -97,15 +104,21 @@ func stairs(id: String) -> Dictionary:
 
 
 # ------------------------------------------------------------------- building ---
-## Floor (one textured plane, cut away where nothing walkable is), walls, stairs and barricades.
+## Floor (one textured plane, each area in its own art, cut away where nothing walkable is), walls, stairs and
+## barricades. `floor_tile` and `wall_mat` stand in for art that has not been made yet.
 func build(floor_tile: Image, wall_mat: StandardMaterial3D, wet_floor: Callable) -> void:
 	var img := Image.create(size.x * TILE_PX, size.y * TILE_PX, false, Image.FORMAT_RGBA8)
-	var step := floor_tile.get_width()
-	for y in range(0, img.get_height(), step):
-		for x in range(0, img.get_width(), step):
-			img.blit_rect(floor_tile, Rect2i(Vector2i.ZERO, floor_tile.get_size()), Vector2i(x, y))
+	var fills := {}  # floor art name -> the whole floor in that art
+	var cell_px := Vector2i(TILE_PX, TILE_PX)
+	for gy in size.y:
+		for gx in size.x:
+			var art := _floor_art(origin + Vector2i(gx, gy))
+			if not fills.has(art):
+				fills[art] = _floor_fill(art, floor_tile, img.get_size())
+			img.blit_rect(fills[art], Rect2i(Vector2i(gx, gy) * TILE_PX, cell_px), Vector2i(gx, gy) * TILE_PX)
 	var rough: Image = wet_floor.call(img)
 	var clear := Image.create(TILE_PX, TILE_PX, false, Image.FORMAT_RGBA8)  # all zero: transparent
+	_wall_mats[""] = wall_mat
 	for gy in size.y:
 		for gx in size.x:
 			var i := gy * size.x + gx
@@ -127,7 +140,7 @@ func build(floor_tile: Image, wall_mat: StandardMaterial3D, wet_floor: Callable)
 	floor_node.material_override = mat
 	floor_node.position = Vector3(bounds().get_center().x, 0.0, bounds().get_center().y)
 	add_child(floor_node)
-	_build_walls(wall_mat)
+	_build_walls()
 	for s: Dictionary in layout["stairs"]:
 		_build_steps(s, wall_mat)
 	for o: Dictionary in layout["openings"]:
@@ -167,12 +180,108 @@ func hidden_areas(cell: Vector2i) -> Array[String]:
 	return out
 
 
-func _build_walls(wall_mat: StandardMaterial3D) -> void:
+## A tileset strip from tools/make_manor_assets.py: {img, w, h, count}, or empty when that art is not made yet.
+static func load_tileset(art: String) -> Dictionary:
+	var json_path := (TILESETS % art) + ".json"
+	if art.is_empty() or not FileAccess.file_exists(json_path):
+		return {}
+	var meta := SpriteFactory.load_json(json_path)
+	var img := (load(TILESETS % str(meta["image"])) as Texture2D).get_image()
+	img.convert(Image.FORMAT_RGBA8)
+	return {"img": img, "w": int(meta["tile_w"]), "h": int(meta["tile_h"]), "count": int(meta["count"])}
+
+
+## An image of `px` covered in the tileset's variants picked at random (the same every time for the same seed).
+static func scatter(ts: Dictionary, px: Vector2i, seed_value: int) -> Image:
+	var out := Image.create(px.x, px.y, false, Image.FORMAT_RGBA8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var w: int = ts["w"]
+	var h: int = ts["h"]
+	for y in range(0, px.y, h):
+		for x in range(0, px.x, w):
+			var k := rng.randi_range(0, int(ts["count"]) - 1)
+			out.blit_rect(ts["img"], Rect2i(k * w, 0, w, h), Vector2i(x, y))
+	return out
+
+
+## A world-mapped material from a tileset, 32 px to the metre (walls: x and z across, y up; tops: x and z).
+static func tileset_material(ts: Dictionary, top: bool) -> StandardMaterial3D:
+	var w: int = ts["w"]
+	var h: int = ts["h"]
+	var img := scatter(ts, Vector2i(w * 4, h * (4 if top else 8)), 7)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.uv1_triplanar = true
+	mat.uv1_world_triplanar = true
+	var u := float(TILE_PX) / img.get_width()
+	var v := float(TILE_PX) / img.get_height()
+	mat.uv1_scale = Vector3(u, v, v) if top else Vector3(u, v, u)
+	mat.roughness = 0.9
+	return mat
+
+
+## Which floor art a cell gets: its area's, or the plan's own (openings, stairs, the hall).
+func _floor_art(cell: Vector2i) -> String:
+	for a: Dictionary in layout["areas"]:
+		if _rect(a["rect"]).has_point(cell):
+			return str(a.get("floor", layout.get("floor", "")))
+	return str(layout.get("floor", ""))
+
+
+func _floor_fill(art: String, fallback: Image, px: Vector2i) -> Image:
+	var ts := load_tileset(art)
+	if not ts.is_empty():
+		return scatter(ts, px, hash(art))
+	var out := Image.create(px.x, px.y, false, Image.FORMAT_RGBA8)
+	for y in range(0, px.y, fallback.get_height()):
+		for x in range(0, px.x, fallback.get_width()):
+			out.blit_rect(fallback, Rect2i(Vector2i.ZERO, fallback.get_size()), Vector2i(x, y))
+	return out
+
+
+## The wall art for a wall cell: the art of the one area it borders when that area has its own (the Library's
+## panelling), else the plan's.
+func _wall_art(cell: Vector2i) -> String:
+	var plan := str(layout.get("wall", ""))
+	var found := ""
+	for dz in [-1, 0, 1]:
+		for dx in [-1, 0, 1]:
+			var c: Vector2i = cell + Vector2i(dx, dz)
+			if not _cell_on(_floor, c):
+				continue
+			var art := plan
+			for a: Dictionary in layout["areas"]:
+				if _rect(a["rect"]).has_point(c):
+					art = str(a.get("wall", plan))
+			if found != "" and found != art:
+				return plan
+			found = art
+	return found if found != "" else plan
+
+
+func _wall_material(art: String) -> StandardMaterial3D:
+	if not _wall_mats.has(art):
+		var ts := load_tileset(art)
+		_wall_mats[art] = tileset_material(ts, false) if not ts.is_empty() else _wall_mats[""]
+	return _wall_mats[art]
+
+
+func _cap_material() -> StandardMaterial3D:
+	var ts := load_tileset(str(layout.get("wall_top", "")))
+	if not ts.is_empty():
+		return tileset_material(ts, true)
 	var cap_mat := StandardMaterial3D.new()  # a pale stone cap, so the tops of the walls read as walls
 	cap_mat.albedo_color = Color(0.3, 0.28, 0.34)
 	cap_mat.emission_enabled = true
 	cap_mat.emission = Color(0.07, 0.06, 0.09)
 	cap_mat.roughness = 0.95
+	return cap_mat
+
+
+func _build_walls() -> void:
+	var cap_mat := _cap_material()
 	var cap := BoxMesh.new()
 	cap.size = Vector3(1.0, 0.08, 1.0)
 	var groups := {}  # sorted hidden area ids joined -> index into _fade_groups
@@ -181,12 +290,13 @@ func _build_walls(wall_mat: StandardMaterial3D) -> void:
 			var cell := origin + Vector2i(gx, gy)
 			if _cell_on(_floor, cell) or not _touches_floor(cell):
 				continue
+			var wall_mat := _wall_material(_wall_art(cell))
 			var mats: Array = [wall_mat, cap_mat]
 			var h := clampf(float(_blocked_run_north(cell)) * HIDE_RATIO, WALL_MIN, WALL_MAX)
 			var hides := hidden_areas(cell)
 			if not hides.is_empty():  # between rooms: full height, fading with the room it hides
 				h = WALL_MAX
-				var key := ",".join(hides)
+				var key := "%d|%s" % [wall_mat.get_instance_id(), ",".join(hides)]
 				if not groups.has(key):
 					groups[key] = _fade_groups.size()
 					_fade_groups.append({"areas": hides, "mats": [_fadeable(wall_mat), _fadeable(cap_mat)], "alpha": 1.0})
@@ -261,6 +371,15 @@ func _build_steps(s: Dictionary, mat: StandardMaterial3D) -> void:
 
 ## A heap of fallen beams across a sealed opening, with the name of what lies beyond.
 func _build_barricade(r: Rect2i, text: String) -> void:
+	var label := _label(text, Color(0.6, 0.6, 0.66))
+	label.position = Vector3(r.position.x - 1.6, 0.3, r.get_center().y)
+	if ResourceLoader.exists(BEAMS):
+		var tex := load(BEAMS) as Texture2D
+		for k in r.size.y:  # a heap per cell along the opening, staggered
+			var heap := SpriteFactory.upright(tex, 1.3)
+			heap.position = Vector3(r.get_center().x + (0.25 if k % 2 == 0 else -0.25), 0.0, r.position.y + k + 0.6)
+			add_child(heap)
+		return
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color(0.33, 0.24, 0.17)
 	wood.roughness = 0.95
@@ -273,8 +392,6 @@ func _build_barricade(r: Rect2i, text: String) -> void:
 		beam.position = Vector3(r.get_center().x + (float(i % 2) - 0.5) * 0.4, 0.2 + 0.28 * float(i), r.get_center().y)
 		beam.rotation_degrees = Vector3(12.0 * (1.0 if i % 2 == 0 else -1.0), 0.0, 8.0 * float(i - 2))
 		add_child(beam)
-	var label := _label(text, Color(0.6, 0.6, 0.66))
-	label.position = Vector3(r.position.x - 1.6, 0.3, r.get_center().y)
 
 
 func _label(text: String, color: Color) -> Label3D:

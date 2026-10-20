@@ -19,6 +19,7 @@ const Sfx := preload("res://scripts/sfx.gd")
 const HALL := "hall"
 const CELLAR := "cellar"
 const LAYOUT := "res://data/manor_layout.json"
+const DECALS := "res://assets/decals/manor/%s.png"
 const STAIRS_NOTICE := 3.0  # standing this close to stairs shows where they lead
 const INTERACT_REACH := 1.5  # distance from the furnishing's edge at which interact works
 const ROOM_STATION_AT := Vector3(0.0, 0.0, -2.4)  # an underground room's furnishing
@@ -118,6 +119,10 @@ func _build_props() -> void:
 			var spots: Array = a.get("candles", [[0.2, 0.0], [0.8, 0.0]])  # [fraction across, metres in from the north]
 			for c: Array in spots:
 				flames.append(_add_candle(Vector3(float(r[0]) + w * float(c[0]), 0.0, float(r[1]) + 0.6 + float(c[1]))))
+			for d: Array in a.get("decals", []):  # [art, x, z] lying on the floor
+				var decal := SpriteFactory.flat(load(DECALS % str(d[0])) as Texture2D)
+				decal.position += Vector3(float(d[1]), 0.0, float(d[2]))
+				add_child(decal)
 		atmo.add_embers(self, flames)
 		var b: Rect2 = map.bounds()
 		atmo.add_mist(self, b.size + b.get_center().abs() * 2.0)

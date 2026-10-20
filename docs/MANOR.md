@@ -104,7 +104,11 @@ floor plan** (the user's sketch, Oct 2026) instead of a hall with a wall of door
   no `room` is sealed.
 - Adding a room above ground = a `manor.json` entry plus an area in the layout with `room`, `station` and an opening to
   the hall (and dressing in `manor_station.gd` for a new kind). Below ground = an `underground` id plus stairs.
-- All of it is placeholder 3D primitives and needs art.
+- Art (Oct 2026, docs/MANOR_ART.md): each area names its floor and wall art in the layout (`floor`, `wall`, plus the
+  plan's `wall_top`), PixelLab tilesets cut by `tools/make_manor_assets.py` into variant strips and mixed at random.
+  Each room's furnishing and the props around it are sprites laid out by `data/manor_dressing.json` (ruined art at
+  tier 0, restored after; greyed while ruined); `decals` in the layout scatter dust and wax on the floor. The Basin and
+  the fallen beams are sprites too. The stairs are still 3D blocks.
 
 ## First numbers (bot, 60 runs each, random pacts)
 

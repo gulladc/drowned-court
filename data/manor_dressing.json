@@ -1,0 +1,47 @@
+{
+	"_doc": "How each kind of Manor room is furnished (scripts/manor_station.gd). centre: the room's furnishing, drawn ruined at tier 0 and restored after (art_ruined.png / art_restored.png in assets/props/manor). props: the rest of the room, at [x, z] metres from the centre (+z toward the camera). scale multiplies 32 px per metre. flat lies on the floor (art from assets/decals/manor), states swaps ruined/restored like the centre, flip mirrors it. Everything is greyed while the room is ruined and warms with each tier. radius keeps the hero off the centre.",
+	"shelf": {
+		"centre": {"art": "bookshelf", "scale": 2.0}, "radius": 1.3,
+		"props": [
+			{"art": "rug_library", "flat": true, "at": [0.0, 3.0], "scale": 1.4},
+			{"art": "reading_table", "at": [0.0, 2.7], "scale": 1.1},
+			{"art": "decal_papers", "flat": true, "at": [1.7, 4.4], "lift": 0.02},
+			{"art": "decal_dust", "flat": true, "at": [-3.4, 4.6]},
+			{"art": "bookshelf", "states": true, "at": [-3.3, 0.0], "scale": 1.5},
+			{"art": "bookshelf", "states": true, "at": [3.3, 0.0], "scale": 1.5, "flip": true}
+		]
+	},
+	"altar": {
+		"centre": {"art": "altar", "scale": 2.0}, "radius": 1.1,
+		"props": [
+			{"art": "rug_chapel", "flat": true, "at": [0.0, 3.6], "scale": 1.2},
+			{"art": "decal_wax", "flat": true, "at": [1.3, 1.0], "lift": 0.02},
+			{"art": "pew", "at": [-2.4, 2.6]},
+			{"art": "pew", "at": [2.4, 2.6], "flip": true},
+			{"art": "pew", "at": [-2.4, 4.0]},
+			{"art": "pew", "at": [2.4, 4.0], "flip": true},
+			{"art": "pew", "at": [-2.4, 5.4]},
+			{"art": "pew", "at": [2.4, 5.4], "flip": true}
+		]
+	},
+	"tomb": {
+		"centre": {"art": "tomb", "scale": 2.0}, "radius": 1.4,
+		"props": [
+			{"art": "decal_dust", "flat": true, "at": [0.0, 2.4]},
+			{"art": "small_tomb", "at": [-3.5, 0.8]},
+			{"art": "small_tomb", "at": [3.5, 0.8], "flip": true},
+			{"art": "decal_wax", "flat": true, "at": [-1.6, 1.4], "lift": 0.02}
+		]
+	},
+	"yard": {
+		"centre": {"art": "dummy", "scale": 1.5}, "radius": 0.7,
+		"props": [
+			{"art": "decal_straw", "flat": true, "at": [0.4, 1.4], "scale": 1.3},
+			{"art": "decal_straw", "flat": true, "at": [3.6, 2.6]},
+			{"art": "decal_straw", "flat": true, "at": [-1.8, 4.2], "lift": 0.02},
+			{"art": "dummy", "states": true, "at": [3.3, 0.7], "scale": 1.2},
+			{"art": "dummy", "states": true, "at": [4.3, 2.8], "scale": 1.2, "flip": true},
+			{"art": "weapon_rack", "at": [-3.0, -0.6], "scale": 1.1}
+		]
+	}
+}
