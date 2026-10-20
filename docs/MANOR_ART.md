@@ -3,7 +3,7 @@
 **Status (Oct 2026):** batch 1-3 are in the game. `python3 tools/make_manor_assets.py` turns `raw/manor/` into
 `assets/tiles/manor/` (variant strips), `assets/props/manor/`, `assets/decals/manor/` and `gothic_manor.json`; placement
 is `data/manor_layout.json` (floors, walls, hall decals) and `data/manor_dressing.json` (each room's furniture).
-Still missing: `floor_yard.png` (the Yard uses the old stone floor until it exists), `side_shelf.png`,
+Still missing: `side_shelf.png`,
 `candelabra.png` (both optional). Tilesets came out as PixelLab block tiles (a 4x4 grid of 32x24 cells, top face over
 a side face); the tool keeps only the 30x14 top faces, so make new ones the same way or as flat 32x32 tiles and adjust
 `FACE` in the tool.
