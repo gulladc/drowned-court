@@ -43,7 +43,8 @@ static func sconce_mount() -> float:
 
 ## The light `id` (lit, or its unlit art when it has one), as a node whose origin is its foot on the floor (a candle,
 ## leaning back like every upright sprite) or the middle of its back on the wall (a sconce, flat on the wall). Its
-## meta "flame" is where its flames are, in its own space, for the caller's light. "" builds the old plain candle.
+## meta "flame" is where its flames are, in its own space, and "energy" how strong a light to give it. "" builds the
+## old plain candle.
 static func make(id: String, lit := true) -> Node3D:
 	_load()
 	if id == "" or not _meta.has(id):
@@ -52,13 +53,17 @@ static func make(id: String, lit := true) -> Node3D:
 		s.texture = old
 		var root := SpriteFactory.stand_sprite(s, old.get_height(), false)  # unshaded: the flame must look lit
 		root.set_meta("flame", Vector3(0.0, 0.95, 0.0))
+		root.set_meta("energy", 1.0)
 		return root
 	var m: Dictionary = _meta[id]
 	var w := float(m["w"])
 	var h := float(m["h"])
-	var px := float((_data.get(id, {}) as Dictionary).get("height", 1.0)) / h  # metres per pixel
+	var d: Dictionary = _data.get(id, {})
+	var px := float(d.get("height", 1.0)) / h  # metres per pixel
 	var unlit := not lit and bool(m["unlit"])
 	var body := _sprite(load(DIR % ("%s%s.png" % [id, "_unlit" if unlit else ""])) as Texture2D, px, true)
+	var shade := float(d.get("shade", 1.0))
+	body.modulate = Color(shade, shade, shade)
 	var root: Node3D
 	var holder: Node3D
 	if str(m["kind"]) == "sconce":
@@ -76,6 +81,7 @@ static func make(id: String, lit := true) -> Node3D:
 		centre += Vector2(float(f[0]), float(f[1])) / float((m["flames"] as Array).size())
 	var at := body.position + Vector3((centre.x - w / 2.0) * px, (h / 2.0 - centre.y) * px, 0.0)
 	root.set_meta("flame", holder.transform * at if holder != root else at)
+	root.set_meta("energy", float(d.get("energy", 1.0)))
 	if lit:
 		var flame := _sprite(load(DIR % ("%s_flame.png" % id)) as Texture2D, px, false)
 		flame.position = body.position + Vector3(0.0, 0.0, 0.005)

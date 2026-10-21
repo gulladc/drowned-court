@@ -269,7 +269,9 @@ func add_light(parent: Node3D, prop: Node3D, at: Vector3, forward: float, shadow
 	light.position = at + (prop.get_meta("flame") as Vector3) + Vector3(0.0, 0.0, forward)
 	light.light_color = Color(1.0, 0.62, 0.28)
 	light.shadow_enabled = shadows
-	candle_base_energy.append(atmo.style_candle(light))
+	var energy := atmo.style_candle(light) * float(prop.get_meta("energy", 1.0))
+	light.light_energy = energy
+	candle_base_energy.append(energy)
 	parent.add_child(light)
 	candle_lights.append(light)
 	return light.position

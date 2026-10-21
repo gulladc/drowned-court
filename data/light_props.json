@@ -1,11 +1,11 @@
 {
-  "_doc": "Candles and wall sconces (scripts/light_props.gd; art in assets/props/lights from tools/make_manor_assets.py). Per light: height in metres it is drawn at, weight (how often it is picked against the others of its kind), small (true: may stand on a pit's lip). sconce_mount: height of a sconce's middle on the wall, in metres. A light with no entry here is drawn 1 m tall with weight 1.",
+  "_doc": "Candles and wall sconces (scripts/light_props.gd; art in assets/props/lights from tools/make_manor_assets.py). Per light: height in metres it is drawn at, weight (how often it is picked against the others of its kind), small (true: may stand on a pit's lip), energy (its light's strength against a plain candle's, data/atmosphere.json), shade (how dark its body is drawn, 1 = as painted: shiny brass catches its own light). sconce_mount: height of a sconce's middle on the wall, in metres. A light with no entry here is drawn 1 m tall with weight 1.",
   "sconce_mount": 2.1,
-  "candle_stick": {"height": 1.3, "weight": 2},
-  "candle_pricket": {"height": 1.2, "weight": 2},
-  "candle_cluster": {"height": 0.6, "weight": 2, "small": true},
-  "candle_lantern": {"height": 0.7, "weight": 1, "small": true},
-  "sconce_double": {"height": 0.95, "weight": 1},
-  "sconce_gargoyle": {"height": 0.9, "weight": 1},
-  "sconce_lantern": {"height": 1.0, "weight": 1}
+  "candle_stick": {"height": 1.3, "weight": 2, "energy": 0.85},
+  "candle_pricket": {"height": 1.2, "weight": 2, "energy": 0.6, "shade": 0.72},
+  "candle_cluster": {"height": 0.6, "weight": 2, "small": true, "energy": 0.9, "shade": 0.9},
+  "candle_lantern": {"height": 0.7, "weight": 1, "small": true, "energy": 0.65},
+  "sconce_double": {"height": 0.95, "weight": 1, "energy": 0.4, "shade": 0.8},
+  "sconce_gargoyle": {"height": 0.9, "weight": 1, "energy": 0.35},
+  "sconce_lantern": {"height": 1.0, "weight": 1, "energy": 0.35}
 }
