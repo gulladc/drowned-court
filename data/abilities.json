@@ -42,23 +42,42 @@
 			"radius": 3.2,
 			"damage": 20,
 			"knockback": 7.0
-		}
-	],
-	"planned": [
+		},
 		{
 			"id": "feral_thirst",
 			"name": "Feral Thirst",
-			"description": "For a few seconds every swing drinks: the hardest hit of each swing heals you."
+			"description": "For a few seconds every swing drinks: the hardest hit of each swing heals you.",
+			"kind": "buff",
+			"cost": 30,
+			"cooldown": 12.0,
+			"duration": 5.0,
+			"leech": 0.4
 		},
 		{
 			"id": "blood_price",
 			"name": "Blood Price",
-			"description": "Pay with your own health instead of Blood for one heavy, slow strike."
+			"description": "Pay with your own health instead of Blood for one heavy, slow strike.",
+			"kind": "strike",
+			"cost": 0,
+			"health_cost": 8,
+			"cooldown": 6.0,
+			"windup": 0.45,
+			"slow": 0.35,
+			"damage": 50,
+			"range": 3.2,
+			"arc_degrees": 150,
+			"knockback": 10.0
 		},
 		{
 			"id": "hemorrhage",
 			"name": "Hemorrhage",
-			"description": "Burst every Blood Plague infection at once."
+			"description": "Burst every Blood Plague infection at once: each takes the rot it had left, and more.",
+			"kind": "detonate",
+			"cost": 20,
+			"cooldown": 5.0,
+			"burst_mult": 1.5,
+			"damage": 8
 		}
-	]
+	],
+	"planned": []
 }

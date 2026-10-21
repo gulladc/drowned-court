@@ -17,14 +17,18 @@ const PLAGUE_COLOR := Color(0.85, 0.45, 0.55)
 const LANE_COLOR := Color(0.7, 0.05, 0.1)
 const LANE_SHADER := "res://assets/shaders/gaze_line.gdshader"
 const LANE_STEP := 0.2  # how finely the aim lane is traced for pillars and walls
+const THIRST_COLOR := Color(0.55, 1.0, 0.6)  # Feral Thirst's heal numbers
 
 var blood := BloodMeter.new()
 var defs: Dictionary = {}  # ability id -> definition
 var loadout: Array[String] = []  # ability id per slot (slot 0 = ability_1, slot 1 = ability_2)
 var cooldowns: Array[float] = []
+var thirst_left := 0.0  # seconds of Feral Thirst still running
 var _world: Node3D
 var _lane: MeshInstance3D  # the hold-to-aim floor lane (see show_aim)
 var _primed := -1  # slot whose Blood was paid when its button went down, waiting for the release to fire
+var _thirst_leech := 0.0
+var _thirst_light: OmniLight3D  # a red glow on the hero while Feral Thirst runs
 
 
 ## `equipped` is the Manor's chosen loadout (meta.gd); empty means the default "loadout" in the JSON.
@@ -46,6 +50,10 @@ func tick(delta: float) -> void:
 	blood.tick(delta)
 	for i in cooldowns.size():
 		cooldowns[i] = maxf(cooldowns[i] - delta, 0.0)
+	thirst_left = maxf(thirst_left - delta, 0.0)
+	if is_instance_valid(_thirst_light):
+		_thirst_light.visible = thirst_left > 0.0
+		_thirst_light.light_energy = 1.6 + 0.6 * sin(Time.get_ticks_msec() * 0.012)
 
 
 func slot_def(slot: int) -> Dictionary:
@@ -62,7 +70,14 @@ func ready_fraction(slot: int) -> float:
 
 func can_use(slot: int) -> bool:
 	var def := slot_def(slot)
-	return not def.is_empty() and cooldowns[slot] <= 0.0 and blood.can_spend(float(def["cost"]))
+	if def.is_empty() or cooldowns[slot] > 0.0 or not blood.can_spend(float(def["cost"])):
+		return false
+	match str(def["kind"]):
+		"strike":  # paid in health, and never your last drop of it
+			return float(_world.hero.health) > float(def["health_cost"])
+		"detonate":  # nothing to burst, nothing spent
+			return _infected().size() > 0
+	return true
 
 
 ## Whether the ability in `slot` is aimed by holding its button and fires on release ("aim": "hold" in the JSON).
@@ -129,6 +144,12 @@ func use(slot: int, origin: Vector3, aim: Vector2) -> bool:
 			_burst(def, origin)
 		"projectile":
 			_projectile(def, origin, aim)
+		"buff":
+			_thirst(def)
+		"strike":
+			_heavy_strike(def, aim)
+		"detonate":
+			_hemorrhage(def)
 		_:
 			push_error("abilities.json: unknown kind '%s'" % def["kind"])
 	used.emit(str(def["id"]))
@@ -141,9 +162,10 @@ func damage(base: float) -> float:
 	return base * float(_world.hero_damage_mult())
 
 
-## One ability hit on one enemy; returns the damage dealt.
-func strike(e: Node3D, base: float, dir: Vector2, knockback: float) -> float:
-	var dmg := damage(base)
+## One ability hit on one enemy; returns the damage dealt. `scale` false: `base` is already final (a burst plague,
+## whose rate was scaled when it was cast).
+func strike(e: Node3D, base: float, dir: Vector2, knockback: float, scale := true) -> float:
+	var dmg := damage(base) if scale else base
 	e.take_damage(dmg, dir, knockback)
 	_world.director.note_hit(e, dmg)
 	_world.spawn_damage_label(
@@ -156,6 +178,24 @@ func on_plague_tick(e: Node3D, dmg: float) -> void:
 	e.take_damage(dmg, Vector2.ZERO, 0.0, false)
 	_world.director.note_hit(e, dmg)
 	_world.spawn_damage_label(e.global_position + Vector3(0.0, 1.0, 0.0), maxi(int(dmg), 1), PLAGUE_COLOR, 40)
+
+
+## Called by the run after every swing with its hardest hit (0 if it missed): Feral Thirst heals a share of it.
+func on_swing(strongest: float) -> void:
+	if thirst_left <= 0.0 or strongest <= 0.0:
+		return
+	var amount := strongest * _thirst_leech
+	_world.hero.heal(amount)
+	var at: Vector3 = _world.hero.global_position + Vector3(0.0, 2.2, 0.0)
+	_world.spawn_damage_label(at, maxi(roundi(amount), 1), THIRST_COLOR, 40)
+
+
+func _infected() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for e: Node3D in _world.enemies:
+		if e.state != EnemyActor.State.DEAD and float(e.plague_left) > 0.0:
+			out.append(e)
+	return out
 
 
 # ----------------------------------------------------------------- kinds ---
@@ -187,6 +227,77 @@ func _projectile(def: Dictionary, origin: Vector3, aim: Vector2) -> void:
 	_world.add_child(shot)
 	shot.global_position = origin + dir * 0.6
 	Sfx.play(_world, &"swing", -3.0)
+
+
+## Feral Thirst: for `duration` seconds the hardest hit of each swing heals `leech` of its damage (see on_swing).
+func _thirst(def: Dictionary) -> void:
+	thirst_left = float(def["duration"])
+	_thirst_leech = float(def["leech"])
+	if not is_instance_valid(_thirst_light):
+		_thirst_light = OmniLight3D.new()
+		_thirst_light.light_color = Color(1.0, 0.12, 0.15)
+		_thirst_light.omni_range = 3.0
+		_thirst_light.position = Vector3(0.0, 1.0, 0.5)
+		_world.hero.add_child(_thirst_light)
+	Sfx.play(_world, &"swing", -2.0)
+	_spawn_ring(_world.hero.global_position, 1.2)
+
+
+## Blood Price: pay health, brace for `windup` seconds (slowed, a red wedge filling on the floor), then one heavy
+## strike along the aim locked at the press, from wherever the hero then stands.
+func _heavy_strike(def: Dictionary, aim: Vector2) -> void:
+	var hero: Node3D = _world.hero
+	var cost := float(def["health_cost"])
+	hero.health = maxf(float(hero.health) - cost, 1.0)
+	hero.health_changed.emit(hero.health, hero.max_health)
+	_world.spawn_damage_label(hero.global_position + Vector3(0.0, 2.2, 0.0), int(cost), BLOOD_COLOR, 40)
+	var dir := aim.normalized() if aim.length() > 0.01 else Vector2.RIGHT
+	var windup := float(def["windup"])
+	hero.brace = windup
+	hero.brace_speed = float(def["slow"])
+	var reach := float(def["range"])
+	var wedge := ArcIndicator.make(reach, float(def["arc_degrees"]), BLOOD_COLOR, 0.5, 0.9)
+	wedge.rotation.y = atan2(-dir.y, dir.x)
+	var mat := wedge.material_override as ShaderMaterial
+	mat.set_shader_parameter("pixel_size", 1.0 / SpriteFactory.PIXELS_PER_METER)
+	hero.add_child(wedge)
+	var fill := wedge.create_tween()
+	fill.tween_method(func(t: float) -> void: mat.set_shader_parameter("progress", t), 0.0, 1.0, windup)
+	Sfx.play(_world, &"swing", -6.0)
+	await _world.get_tree().create_timer(windup, false).timeout
+	if not is_instance_valid(wedge):
+		return
+	wedge.queue_free()
+	if _world.is_hero_dead():
+		return
+	var half_arc := deg_to_rad(float(def["arc_degrees"]) / 2.0)
+	var hits := 0
+	for e: Node3D in _world.enemies.duplicate():
+		if e.state == EnemyActor.State.DEAD:
+			continue
+		var off: Vector3 = e.global_position - hero.global_position
+		var to_e := Vector2(off.x, off.z)
+		if to_e.length() - float(e.radius) > reach:
+			continue
+		if absf(dir.angle_to(to_e)) > half_arc + atan2(float(e.radius), maxf(to_e.length(), 0.01)):
+			continue
+		strike(e, float(def["damage"]), to_e, float(def["knockback"]))
+		hits += 1
+	Sfx.play(_world, &"swing", 2.0)
+	if hits > 0:
+		Sfx.play(_world, &"hit", 2.0)
+		_world.slow_motion(0.2, 0.08)
+	_world.add_shake(0.8)
+
+
+## Hemorrhage: every infected enemy takes the rot it had left times `burst_mult`, plus `damage`, at once.
+func _hemorrhage(def: Dictionary) -> void:
+	for e in _infected():
+		var left: float = e.burst_plague()
+		strike(e, left * float(def["burst_mult"]) + damage(float(def["damage"])), Vector2.ZERO, 0.0, false)
+		_spawn_ring(e.global_position, 1.0 + float(e.radius))
+	Sfx.play(_world, &"hit", 2.0)
+	_world.add_shake(0.6)
 
 
 ## The burst's look: a red disc that snaps out to the full radius and fades, with a flash of red light.

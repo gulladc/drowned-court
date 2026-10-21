@@ -23,6 +23,7 @@ var _sanity_label: Label
 var _dash_fill: ColorRect
 var _slot_fills: Array[ColorRect] = []
 var _slot_labels: Array[Label] = []
+var _slot_costs: Array[Label] = []
 
 
 func setup(abilities: Node) -> void:
@@ -60,9 +61,10 @@ func setup(abilities: Node) -> void:
 		var cost := _label(13, HORIZONTAL_ALIGNMENT_RIGHT)
 		cost.position = Vector2(SLOT_W - 48.0, 5.0)
 		cost.size = Vector2(40.0, 20.0)
-		cost.text = str(int(def["cost"]))
+		cost.text = _cost_text(def)
 		cost.modulate = Color(1.0, 0.6, 0.65)
 		bg.add_child(cost)
+		_slot_costs.append(cost)
 	_dash_fill = _bar(bottom, Vector2(-SLOT_W - 4.0, -MARGIN - 20.0), Vector2(SLOT_W * 2.0 + 8.0, 6.0))
 	_dash_fill.color = Color(0.45, 0.65, 1.0)
 
@@ -101,6 +103,16 @@ func refresh(sanity_fraction: float, sanity_text: String, sanity_color: Color, d
 		else:
 			_slot_fills[slot].color = Color(0.2, 0.2, 0.24)
 		_slot_labels[slot].modulate.a = 1.0 if usable else 0.5
+		var def: Dictionary = _abilities.slot_def(slot)
+		var running: float = _abilities.thirst_left if str(def["kind"]) == "buff" else 0.0
+		_slot_costs[slot].text = "%.1fs" % running if running > 0.0 else _cost_text(def)
+		if running > 0.0:
+			_slot_fills[slot].color = Color(0.75, 0.1, 0.15)  # the buff is running: the box glows
+
+
+## Blood cost, or health for an ability paid in health (Blood Price).
+static func _cost_text(def: Dictionary) -> String:
+	return "%d HP" % int(def["health_cost"]) if def.has("health_cost") else str(int(def["cost"]))
 
 
 # --------------------------------------------------------------- building ---

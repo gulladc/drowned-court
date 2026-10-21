@@ -153,55 +153,93 @@ func _steer(slice: Node3D, at: Vector3, move: Vector2) -> Vector2:
 
 
 ## Decides whether to cast this frame and presses the button; returns true if it did (at most one cast per frame).
-## Wave of Blood (slot 2): two or more enemies, or the boss, inside its radius. Blood Plague (slot 1): along the line
-## that crosses the most enemies not already rotting, when that is two or more, or one Witness or boss out of sword
-## reach. Casting is a choice, not a reflex, so `skill` does not gate it.
+## By kind, whichever button it is on: Wave of Blood when two or more enemies or the boss are inside its radius;
+## Blood Plague along the line crossing the most enemies not already rotting (two or more, or one Witness or boss out
+## of sword reach); Feral Thirst when hurt (below 80%) with an enemy in reach; Blood Price at the nearest enemy in its
+## reach while above 60% health; Hemorrhage when the rot left to burst adds up to 25. Casting is a choice, not a
+## reflex, so `skill` does not gate it.
 func _plan_cast(slice: Node3D, hero: Node3D, hpos: Vector2, living: Array, reach: float) -> bool:
 	_cast_aim = Vector2.ZERO
 	if not bot.abilities_on() or hero.state == 2 or living.is_empty():
 		return false
 	var ab: Node = slice.abilities
-	if ab.can_use(1):
-		var radius := float(ab.slot_def(1)["radius"])
-		var inside := 0
-		var boss_inside := false
-		for e: Node3D in living:
-			if hpos.distance_to(Vector2(e.global_position.x, e.global_position.z)) - float(e.radius) <= radius * 0.9:
-				inside += 1
-				boss_inside = boss_inside or bool(e.data.get("boss", false))
-		if inside >= 2 or boss_inside:
-			_tap(&"ability_2")
-			return true
-	if ab.can_use(0):
-		var plague: Dictionary = ab.slot_def(0)
-		var flight := float(plague["range"]) + 0.6
-		var size := float(plague["size"])
-		var best_score := 0
-		var best_dir := Vector2.ZERO
-		for t: Node3D in living:
-			var tpos := Vector2(t.global_position.x, t.global_position.z)
-			var dir := (tpos - hpos).normalized()
-			var score := 0
-			for e: Node3D in living:
-				var rel := Vector2(e.global_position.x, e.global_position.z) - hpos
-				var along := rel.dot(dir)
-				if along < 0.0 or along > flight + float(e.radius) or float(e.plague_left) > 1.0:
-					continue
-				if absf(rel.dot(Vector2(-dir.y, dir.x))) <= size + float(e.radius):
-					score += 1
-			var lone_prize: bool = t.data.has("gaze") or bool(t.data.get("boss", false))
-			if lone_prize and hpos.distance_to(tpos) > reach and float(t.plague_left) <= 1.0:
-				score += 1  # a Witness or the boss is worth a clot on its own
-			if score > best_score:
-				best_score = score
-				best_dir = dir
-		if best_score >= 2:
-			_cast_aim = best_dir
-			_held_aim = best_dir
-			_held_frames = 3
-			_tap(&"ability_1")
+	for slot: int in [1, 0]:
+		if not ab.can_use(slot):
+			continue
+		var def: Dictionary = ab.slot_def(slot)
+		var action := &"ability_1" if slot == 0 else &"ability_2"
+		var cast := false
+		match str(def["kind"]):
+			"burst":
+				cast = _want_wave(def, hpos, living)
+			"projectile":
+				cast = _want_plague(def, hpos, living, reach)
+				if cast:
+					_held_aim = _cast_aim
+					_held_frames = 3
+			"buff":  # Feral Thirst: when hurt and something is in sword reach
+				cast = hero.health < hero.max_health * 0.8 and _nearest_within(hpos, living, reach + 0.3) != null
+			"strike":  # Blood Price: with health to spare, at the nearest enemy in its reach
+				var t: Node3D = _nearest_within(hpos, living, float(def["range"]) * 0.85)
+				if t != null and hero.health > hero.max_health * 0.6:
+					_cast_aim = (Vector2(t.global_position.x, t.global_position.z) - hpos).normalized()
+					cast = true
+			"detonate":  # Hemorrhage: when the rot left to burst is worth it
+				var left := 0.0
+				for e: Node3D in living:
+					left += float(e.plague_left) * float(e.get("_plague_dps"))
+				cast = left >= 25.0
+		if cast:
+			_tap(action)
 			return true
 	return false
+
+
+## Wave of Blood: two or more enemies, or the boss, inside its radius.
+func _want_wave(def: Dictionary, hpos: Vector2, living: Array) -> bool:
+	var radius := float(def["radius"])
+	var inside := 0
+	for e: Node3D in living:
+		if hpos.distance_to(Vector2(e.global_position.x, e.global_position.z)) - float(e.radius) <= radius * 0.9:
+			inside += 1
+			if bool(e.data.get("boss", false)):
+				return true
+	return inside >= 2
+
+
+## Blood Plague: along the line that crosses the most enemies not already rotting (sets _cast_aim).
+func _want_plague(def: Dictionary, hpos: Vector2, living: Array, reach: float) -> bool:
+	var flight := float(def["range"]) + 0.6
+	var size := float(def["size"])
+	var best_score := 0
+	for t: Node3D in living:
+		var tpos := Vector2(t.global_position.x, t.global_position.z)
+		var dir := (tpos - hpos).normalized()
+		var score := 0
+		for e: Node3D in living:
+			var rel := Vector2(e.global_position.x, e.global_position.z) - hpos
+			var along := rel.dot(dir)
+			if along < 0.0 or along > flight + float(e.radius) or float(e.plague_left) > 1.0:
+				continue
+			if absf(rel.dot(Vector2(-dir.y, dir.x))) <= size + float(e.radius):
+				score += 1
+		var lone_prize: bool = t.data.has("gaze") or bool(t.data.get("boss", false))
+		if lone_prize and hpos.distance_to(tpos) > reach and float(t.plague_left) <= 1.0:
+			score += 1  # a Witness or the boss is worth a clot on its own
+		if score > best_score:
+			best_score = score
+			_cast_aim = dir
+	return best_score >= 2
+
+
+func _nearest_within(hpos: Vector2, living: Array, dist: float) -> Node3D:
+	var best: Node3D = null
+	for e: Node3D in living:
+		var d := hpos.distance_to(Vector2(e.global_position.x, e.global_position.z)) - float(e.radius)
+		if d <= dist:
+			dist = d
+			best = e
+	return best
 
 
 ## Sideways step out of any locked stare lane the hero is standing in; ZERO when there is none or it was not noticed.

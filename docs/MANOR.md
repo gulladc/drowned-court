@@ -1,8 +1,8 @@
 # The Manor (meta layer)
 
 Status: 0.5.1 (rooms as separate areas, slower pacing), plus the Training Yard's room and loadout picker (after 0.6.3).
-The hub, the save file, the coin economy and four restorable rooms work. The Yard's tiers teach abilities that are not
-built yet, so they cannot be bought until they are. The in-run vendor, the other two rooms and story gating are planned
+The hub, the save file, the coin economy and four restorable rooms work. The Yard's three tiers teach Feral Thirst,
+Blood Price and Hemorrhage (all built, Oct 2026). The in-run vendor, the other two rooms and story gating are planned
 (see the end).
 
 ## Narrative frame

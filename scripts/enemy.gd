@@ -662,6 +662,14 @@ func _update_plague_look() -> void:
 		sprite.modulate *= PLAGUE_TINT
 
 
+## Hemorrhage: ends the infection at once and returns the rot it had left to deal (the caller deals it).
+func burst_plague() -> float:
+	var left := (plague_left + _plague_acc) * _plague_dps
+	plague_left = 0.0
+	_plague_acc = 0.0
+	return left
+
+
 func _tick_plague(delta: float) -> void:
 	if plague_left <= 0.0:
 		return

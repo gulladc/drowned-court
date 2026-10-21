@@ -1,7 +1,7 @@
 extends SceneTree
-## Headless checks of Blood and the two starter abilities: Blood from hits and kills, decay out of combat, Wave of
-## Blood's radius, cost and cooldown, Blood Plague's impact and damage over time, and that the plague never breaks a
-## wind-up. See docs/ABILITIES.md.
+## Headless checks of Blood and the abilities: Blood from hits and kills, decay out of combat, Wave of Blood's radius,
+## cost and cooldown, Blood Plague's impact and damage over time, that the plague never breaks a wind-up, and the
+## Training Yard's three: Feral Thirst, Blood Price and Hemorrhage. See docs/ABILITIES.md.
 ##   godot --headless --path . --fixed-fps 60 -s tools/ability_sim.gd
 
 const EnemyActor := preload("res://scripts/enemy.gd")
@@ -179,7 +179,99 @@ func _run() -> void:
 	await process_frame
 	_check("a clot in flight is cleared on entering a room", shots == 1 and get_nodes_in_group(&"hero_shots").is_empty())
 
+	await _yard_abilities(slice, cfg)
+
 	slice.queue_free()
 	await create_timer(0.5).timeout
 	print("ability sim: ", "ALL PASSED" if _fails == 0 else "%d FAILED" % _fails)
 	quit(_fails)
+
+
+func _def(cfg: Dictionary, id: String) -> Dictionary:
+	for d: Dictionary in cfg["abilities"]:
+		if str(d["id"]) == id:
+			return d
+	return {}
+
+
+## The Training Yard's abilities, swapped onto the buttons.
+func _yard_abilities(slice: Node3D, cfg: Dictionary) -> void:
+	var ab: Node = slice.abilities
+	var hero: Node3D = slice.hero
+	_clear(slice)
+	await process_frame
+	hero.global_position = Vector3.ZERO
+
+	# --- Feral Thirst ---------------------------------------------------------------------------------------------
+	var thirst := _def(cfg, "feral_thirst")
+	ab.loadout[0] = "feral_thirst"
+	ab.cooldowns[0] = 0.0
+	ab.blood.value = 100.0
+	hero.health = 50.0
+	var a: Node3D = slice.spawn_enemy_at("drowned_thing", Vector3(1.5, 0.0, 0.0))
+	var b: Node3D = slice.spawn_enemy_at("cultist", Vector3(1.6, 0.0, 0.7))
+	for e in [a, b]:
+		e.set_process(false)
+	slice.player_swing(hero, Vector2.RIGHT, hero.stats["attack"])
+	_check("without Feral Thirst a swing heals nothing", is_equal_approx(hero.health, 50.0))
+	_check("Feral Thirst fires", slice.use_ability(0, Vector2.RIGHT))
+	_check("and runs for its duration", is_equal_approx(ab.thirst_left, float(thirst["duration"])))
+	var hit := float(hero.stats["attack"]["damage"]) * float(slice.hero_damage_mult())
+	slice.player_swing(hero, Vector2.RIGHT, hero.stats["attack"])
+	var want := 50.0 + hit * float(thirst["leech"])
+	_check("a swing into two enemies heals once, from its hardest hit (%.1f, expect %.1f)" % [hero.health, want],
+		is_equal_approx(hero.health, want))
+	ab.thirst_left = 0.0
+	var now: float = hero.health
+	slice.player_swing(hero, Vector2.RIGHT, hero.stats["attack"])
+	_check("once it runs out, swings stop healing", is_equal_approx(hero.health, now))
+
+	# --- Blood Price ----------------------------------------------------------------------------------------------
+	_clear(slice)
+	await process_frame
+	var price := _def(cfg, "blood_price")
+	ab.loadout[1] = "blood_price"
+	ab.cooldowns[1] = 0.0
+	ab.blood.value = 0.0
+	hero.health = 50.0
+	var front: Node3D = slice.spawn_enemy_at("drowned_thing", Vector3(2.0, 0.0, 0.0))
+	var back: Node3D = slice.spawn_enemy_at("drowned_thing", Vector3(-2.5, 0.0, 0.0))
+	for e in [front, back]:
+		e.set_process(false)
+	var front_hp: float = front.hp
+	_check("Blood Price needs no Blood", slice.use_ability(1, Vector2.RIGHT))
+	_check("it costs health at once (%.1f)" % hero.health, is_equal_approx(hero.health, 50.0 - float(price["health_cost"])))
+	_check("and slows the hero while it winds up", hero.brace > 0.0 and hero.brace_speed < 1.0)
+	_check("nothing is struck during the wind-up", is_equal_approx(front.hp, front_hp))
+	await create_timer(float(price["windup"]) + 0.2).timeout
+	var heavy := float(price["damage"]) * float(slice.hero_damage_mult())
+	_check("then the strike lands (%.1f, expect %.1f)" % [front_hp - front.hp, heavy],
+		is_equal_approx(front_hp - front.hp, heavy) or front.state == EnemyActor.State.DEAD)
+	_check("only in its arc", is_equal_approx(back.hp, float(back.data["hp"])))
+	ab.cooldowns[1] = 0.0
+	hero.health = float(price["health_cost"])
+	_check("it will not spend your last health", not slice.use_ability(1, Vector2.RIGHT))
+
+	# --- Hemorrhage -----------------------------------------------------------------------------------------------
+	_clear(slice)
+	await process_frame
+	var burst := _def(cfg, "hemorrhage")
+	ab.loadout[0] = "blood_plague"
+	ab.loadout[1] = "hemorrhage"
+	ab.cooldowns[1] = 0.0
+	ab.blood.value = 100.0
+	var sick: Node3D = slice.spawn_enemy_at("drowned_thing", Vector3(3.0, 0.0, 0.0))
+	var well: Node3D = slice.spawn_enemy_at("drowned_thing", Vector3(-3.0, 0.0, 0.0))
+	for e in [sick, well]:
+		e.set_process(false)  # holds the plague clock too
+	_check("Hemorrhage will not fire with nothing infected", not slice.use_ability(1, Vector2.RIGHT))
+	sick.apply_plague(7.0, 4.0)
+	var sick_hp: float = sick.hp
+	_check("with an infection it fires", slice.use_ability(1, Vector2.RIGHT))
+	var boom := 7.0 * 4.0 * float(burst["burst_mult"]) + float(burst["damage"]) * float(slice.hero_damage_mult())
+	_check("the infected enemy takes its rot times burst_mult, plus damage (%.1f, expect %.1f)" % [
+		sick_hp - sick.hp, boom], absf(sick_hp - sick.hp - boom) < 0.5 or sick.state == EnemyActor.State.DEAD)
+	_check("the infection is spent", is_zero_approx(sick.plague_left))
+	_check("an uninfected enemy is untouched", is_equal_approx(well.hp, float(well.data["hp"])))
+	_check("it costs its Blood", is_equal_approx(ab.blood.value, 100.0 - float(burst["cost"])))
+	_clear(slice)

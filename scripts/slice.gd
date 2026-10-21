@@ -199,6 +199,7 @@ func resolve(pos: Vector3, radius: float, from := Vector3.INF) -> Vector3:
 ## Called by the player when a swing connects: damages every living enemy inside the arc.
 func player_swing(attacker: Node3D, dir: Vector2, atk: Dictionary) -> void:
 	var hits := 0
+	var strongest := 0.0  # Feral Thirst drinks once per swing, from its hardest hit
 	var half_arc := deg_to_rad(float(atk["arc_degrees"]) / 2.0)
 	for e in enemies.duplicate():
 		if e.state == EnemyActor.State.DEAD:
@@ -225,7 +226,9 @@ func player_swing(attacker: Node3D, dir: Vector2, atk: Dictionary) -> void:
 		if float(mods["lifesteal"]) > 0.0:
 			hero.heal(dmg * float(mods["lifesteal"]))
 		abilities.blood.on_hit()
+		strongest = maxf(strongest, dmg)
 		hits += 1
+	abilities.on_swing(strongest)
 	if hits > 0:
 		Sfx.play(self, &"hit")
 		_shake = maxf(_shake, 0.35)

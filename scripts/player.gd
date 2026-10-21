@@ -26,6 +26,8 @@ var radius := 0.4
 var dash_cooldown := 0.0
 var dash_cooldown_max := 1.0
 var speed_mult := 1.0  # pact modifiers, set by the run
+var brace := 0.0  # seconds left of a heavy strike's wind-up (Blood Price), moving at brace_speed
+var brace_speed := 1.0
 
 var _mouse_aiming := true
 var _invuln := 0.0
@@ -98,6 +100,7 @@ func _process(delta: float) -> void:
 	_arc_flash = maxf(_arc_flash - delta * 5.0, 0.0)
 	_update_arc_visibility(delta)
 	dash_cooldown = maxf(dash_cooldown - delta, 0.0)
+	brace = maxf(brace - delta, 0.0)
 	var move := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	_update_aim(move)
 	match state:
@@ -185,7 +188,7 @@ func _tick_free(delta: float, move: Vector2) -> void:
 		_start_attack()
 		return
 	_try_abilities()
-	_move(move * float(stats["move_speed"]) * speed_mult, delta)
+	_move(move * float(stats["move_speed"]) * speed_mult * (brace_speed if brace > 0.0 else 1.0), delta)
 	_play_dir(&"walk" if move.length() > 0.1 else &"idle")
 
 

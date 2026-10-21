@@ -1,8 +1,8 @@
 # Blood and abilities
 
-Status: 0.6.3, plus the loadout. Blood and the two starter abilities are built. The Training Yard room and its Blood
-Basin (choose which ability goes on which button) are built (see `MANOR.md`); the abilities it teaches are next, Feral
-Thirst first. The design and the full pool are in `GAME_DESIGN.md` section 4.
+Status: Blood, the two starters, the Training Yard's Blood Basin (choose which ability goes on which button, see
+`MANOR.md`) and the three abilities the Yard teaches (Feral Thirst, Blood Price, Hemorrhage, Oct 2026) are built. The
+design and the full pool are in `GAME_DESIGN.md` section 4.
 
 ## Blood
 
@@ -49,11 +49,27 @@ Blood pays for abilities. All numbers live in `data/abilities.json` (`"blood"`).
 teach the rest (`unlock_abilities` in `manor.json`). The player picks the pair at the Yard's Blood Basin; any ability can
 go on either button, and hold-to-aim follows the ability, not the button. To build a planned ability: move its entry to
 `abilities` with a `kind` and its numbers (a new kind needs a branch in `use()`), and its Yard tier becomes buyable.
+All three Yard abilities are built now, so `planned` is empty.
 
-## Feral Thirst (Training Yard, not built)
+## The Training Yard's abilities
 
-Decided: a timed buff whose leech counts **once per swing, from the strongest hit**, not once per enemy, so the timer and
-attack speed are the cap and packs do not multiply it. Revisit if it does not feel impactful.
+Each Yard tier teaches one (150 / 400 / 900 coin); once learnt it can go on either button at the Blood Basin.
+
+| Ability | Cost | Cooldown | Effect |
+|---|---|---|---|
+| **Feral Thirst** (`buff`) | 30 | 12 s | For 5 s the hardest hit of each swing heals you 40% of its damage (about 4 health a swing). Once per swing, not per enemy, so packs do not multiply it; no cap beyond the timer and swing speed. The hero glows red while it runs; the box shows the seconds left. |
+| **Blood Price** (`strike`) | 8 health, no Blood | 6 s | Pay health at once, brace for 0.45 s (moving at 35% speed, a red wedge filling on the floor), then one heavy strike: 50 damage in a 150 degree, 3.2 m arc along the aim locked at the press, from wherever you then stand (a dash during the wind-up carries it). Knocks back hard. Will not spend your last health. Like other abilities it gives no Blood, so it is the tool for when Blood is dry. |
+| **Hemorrhage** (`detonate`) | 20 | 5 s | Every infected enemy takes the Blood Plague rot it had left times 1.5, plus 8, at once, and the infection ends. Will not fire (or spend Blood) with nothing infected, so it only makes sense beside Blood Plague. |
+
+- Code: `abilities.gd` (`_thirst` / `on_swing`, `_heavy_strike`, `_hemorrhage`); `slice.gd` `player_swing` passes the
+  swing's hardest hit to `on_swing`; `player.gd` `brace` / `brace_speed` slow the wind-up; `enemy.gd` `burst_plague`.
+- The HUD shows Blood Price's cost as "8 HP" and Feral Thirst's time left.
+- Bot (120 runs each, skill 0.7, Oct 2026; win rates for the same loadout vary by about 7 points between batches):
+  Blood Plague + Wave 83-90%, Feral Thirst + Wave 93% (ends wins at 69 health against 47: the strong sustain pick),
+  Blood Plague + Hemorrhage 83%, Feral Thirst + Blood Price 89% (Thirst drinks back the health Price costs), Blood Price
+  + Wave 81%. Blood Price first cost 12 health for 45 damage and the bot won only 52% with it: too steep, now 8 for 50.
+  Run with `--extra loadout=feral_thirst,blood_price` (`bot.gd` restores the Yard so any pair can be equipped).
+- Open: Feral Thirst may be strong; no dedicated sounds or art beyond lights, rings and the wedge.
 
 ## Code
 
@@ -64,7 +80,7 @@ attack speed are the cap and packs do not multiply it. Revisit if it does not fe
   release) and otherwise `world.use_ability(slot, aim)` (`player.gd` `_try_abilities`, `_hold_aim`). `scripts/hud.gd` draws the Blood globe and the ability boxes.
 - `scripts/blood_plague.gd`: the clot. `enemy.gd` holds the infection (`apply_plague`, `plague_left`) and pulses it.
 - `take_damage(..., interrupt := true)` on enemies: pass `false` for damage over time.
-- Adding an ability of an existing kind (`burst`, `projectile`) is a JSON entry; a new kind needs a branch in
+- Adding an ability of an existing kind (`burst`, `projectile`, `buff`, `strike`, `detonate`) is a JSON entry; a new kind needs a branch in
   `abilities.gd` `use()`.
 - The run log records `abilities_used` (id -> count) per run.
 
@@ -74,7 +90,10 @@ attack speed are the cap and packs do not multiply it. Revisit if it does not fe
 `godot --headless --path . --fixed-fps 60 -s tools/ability_sim.gd` checks Blood gain and decay, Wave of Blood's radius,
 cost and cooldown, the plague's total damage, the clot piercing two enemies and stopping at its range, that pulses never
 interrupt, hold-to-aim through real input (the lane shows along the aim, Blood is paid on the press, nothing fires until
-release, Blood running dry mid-aim still throws, a dropped aim refunds), and that a clot in flight is cleared on a room change. `tools/ability_shots.gd` (needs a renderer) saves
+release, Blood running dry mid-aim still throws, a dropped aim refunds), that a clot in flight is cleared on a room
+change, and the Yard's three (Feral Thirst heals once per swing from the hardest hit and stops when it runs out; Blood
+Price costs health not Blood, slows, lands after the wind-up only in its arc and never spends your last health;
+Hemorrhage refuses with nothing infected and bursts the rot left times its multiplier). `tools/ability_shots.gd` (needs a renderer) saves
 screenshots of the HUD, the aim lane, a clot in flight, an infected enemy and the wave.
 
 ## Open

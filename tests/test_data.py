@@ -369,6 +369,9 @@ class DataTests(unittest.TestCase):
         required = {
             "burst": ("radius", "damage", "knockback"),
             "projectile": ("speed", "range", "size", "impact_damage", "dot_dps", "dot_seconds"),
+            "buff": ("duration", "leech"),
+            "strike": ("health_cost", "windup", "slow", "damage", "range", "arc_degrees", "knockback"),
+            "detonate": ("burst_mult", "damage"),
         }
         for ab in a["abilities"]:
             for k in ("id", "name", "description", "kind", "cost", "cooldown"):
@@ -376,7 +379,11 @@ class DataTests(unittest.TestCase):
             self.assertIn(ab["kind"], required, ab["id"])
             for k in required[ab["kind"]]:
                 self.assertIn(k, ab, ab["id"])
-            self.assertTrue(0 < ab["cost"] <= blood["max"], ab["id"])  # every ability must be affordable
+            if ab["kind"] == "strike":  # paid in health, not Blood
+                self.assertEqual(ab["cost"], 0, ab["id"])
+                self.assertLess(ab["health_cost"], load(ROOT / "data" / "player.json")["max_health"] / 4, ab["id"])
+            else:
+                self.assertTrue(0 < ab["cost"] <= blood["max"], ab["id"])  # every ability must be affordable
             self.assertGreater(ab["cooldown"], 0, ab["id"])
 
 

@@ -6,7 +6,8 @@ extends SceneTree
 ## tiers (Manor rooms restored, e.g. library:3,crypt:2; default library:3 = every pact, no perks; none = a fresh Manor;
 ## full = every room fully restored), abilities (on | off: off fights with the sword and dash only, as before 0.6),
 ## blood (override Blood tuning for this run, e.g. per_hit:5,drain_per_second:0), label (copied into the result so
-## report.py can group runs by it).
+## report.py can group runs by it), loadout (two ability ids, e.g. feral_thirst,blood_price; restores the Training
+## Yard so they can be equipped).
 ## The bot has perfect information (it reads enemy state) so treat results as relative, not as human win rates.
 
 const StubMenus := preload("res://tools/balance/stub_menus.gd")
@@ -17,7 +18,7 @@ var menus: CanvasLayer
 var pact_menu: CanvasLayer
 var args := {
 	"seed": "1", "pact": "none", "skill": "0.7", "max": "1200", "start": "", "hp": "1.0", "tiers": "library:3",
-	"abilities": "on", "blood": "", "label": "",
+	"abilities": "on", "blood": "", "label": "", "loadout": "",
 }
 
 var _t := 0.0
@@ -49,7 +50,11 @@ func _init() -> void:
 
 func _run() -> void:
 	seed(int(args["seed"]))
-	Engine.set_meta(&"meta_tiers", _parse_tiers(str(args["tiers"])))
+	var tiers := _parse_tiers(str(args["tiers"]))
+	if str(args["loadout"]) != "":  # e.g. loadout=blood_plague,hemorrhage: the Yard is restored so all can be equipped
+		tiers["training_yard"] = 3
+		Engine.set_meta(&"meta_loadout", Array(str(args["loadout"]).split(",", false)))
+	Engine.set_meta(&"meta_tiers", tiers)
 	slice = (load("res://scenes/slice.tscn") as PackedScene).instantiate()
 	if str(args["start"]) != "":
 		slice.set("_start_room", str(args["start"]))

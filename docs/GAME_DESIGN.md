@@ -55,9 +55,9 @@ chosen before a run; the pool grows through the Training Yard (see section 7).
 |---|---|---|
 | Wave of Blood | starter, built | Circular burst that damages everything in a small radius around you. The "surrounded" answer. |
 | Blood Plague | starter, built | Skill shot (hold to aim, release to throw): a medium-size, short-range projectile that pierces, infecting every enemy in its path with damage over time. The only ranged tool; infect a Witness, then break line of sight. |
-| Feral Thirst | Training Yard | Timed buff (not a toggle): basic attacks leech health for a few seconds. No healing cap; the timer and attack speed bound it. Leech counts once per swing (strongest hit), not per enemy, so packs do not multiply it (decided; revisit if it feels weak). |
-| Blood Price | Training Yard | Pay health instead of Blood for a heavy, slow strike. |
-| Hemorrhage | Training Yard | Detonate every Blood Plague infection at once. |
+| Feral Thirst | Training Yard, built | Timed buff (not a toggle): basic attacks leech health for a few seconds. No healing cap; the timer and attack speed bound it. Leech counts once per swing (strongest hit), not per enemy, so packs do not multiply it (decided; revisit if it feels weak). |
+| Blood Price | Training Yard, built | Pay health instead of Blood for a heavy, slow strike. |
+| Hemorrhage | Training Yard, built | Detonate every Blood Plague infection at once. |
 | Glamour | Training Yard, later | Charm the nearest enemy to fight for you for 5 s. Needs enemy factions and retargeting; bosses immune. |
 
 Cut: *Open the Eye* (a forbidden ability turning Witness stares on enemies) only works while a Witness is alive, so too
@@ -130,7 +130,7 @@ a walkable hall with a door to each ruined room, every room its own area, each r
 - **Library:** unlocks pacts (and later abilities and loadouts).
 - **Chapel:** sanity. **Crypt:** health and potions. (Built.)
 - **Training yard** (abilities): built as a room with the Blood Basin, where you choose which two abilities to equip; its
-  tiers teach Feral Thirst, Blood Price and Hemorrhage, buyable once each is built.
+  tiers teach Feral Thirst, Blood Price and Hemorrhage (all built Oct 2026).
 - **Cellar / dining hall** (potions), **Servants' quarters** (economy). (Planned.)
   Build order (Oct 2026): Blood and the two starter abilities, then the Training Yard, then the in-run vendor, then
   Servants' quarters (its perks mostly modify the vendor).
