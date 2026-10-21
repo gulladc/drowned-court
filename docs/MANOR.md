@@ -27,6 +27,8 @@ implemented like this so a failed run is not worth nothing:
 - **The Sanctum banks it**: arriving there sends what you carry home. A victory banks the rest.
 - Dying, being unmoored, or quitting loses only what is still carried. Dying in the boss room keeps rooms 1-3's coin.
 - Dying before the Sanctum (rooms 1-3) loses everything earned so far.
+- Restart, Return to the Manor and Quit in the pause menu abandon the run. While coin is carried, an "Abandon the run?"
+  panel says how much will be lost (Stay is the default button; Esc or B goes back to the pause menu).
 
 `RunPurse` (`scripts/run_purse.gd`) holds `carried / earned / banked / lost`; the run log records `coin_earned`,
 `coin_banked`, `coin_lost`. When the vendor exists the Sanctum becomes the place where you choose to spend or bank.

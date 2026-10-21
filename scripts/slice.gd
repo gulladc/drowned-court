@@ -123,6 +123,7 @@ func _ready() -> void:
 	_base_dash_cd = hero.dash_cooldown_max
 	_build_hud()
 	menus = MenusScript.new()
+	menus.coin_at_risk = func() -> int: return 0 if _settled else purse.carried
 	add_child(menus)
 	pact_menu = PactMenuScript.new()
 	add_child(pact_menu)

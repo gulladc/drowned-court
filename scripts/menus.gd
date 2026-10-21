@@ -1,9 +1,18 @@
 extends CanvasLayer
 ## Pause menu and death screen. Keyboard, mouse and controller all work (buttons use the built-in ui_* actions).
+## Leaving a run from the pause menu (restart, back to the Manor, quit) abandons it, which loses the coin still carried:
+## when there is any, a confirm panel says how much first.
 
 const Sfx := preload("res://scripts/sfx.gd")
 
+## Returns the coin a run would lose if abandoned now (the slice sets it); 0 or unset skips the confirm panel.
+var coin_at_risk: Callable
+
 var _pause_panel: Control
+var _confirm_panel: Control
+var _confirm_text: Label
+var _confirm_first: Button
+var _confirm_action: Callable
 var _death_panel: Control
 var _death_subtitle: Label
 var _death_heading: Label
@@ -18,9 +27,15 @@ func _ready() -> void:
 	_pause_panel = _build_panel("Paused", "")
 	_death_panel = _build_panel("YOU DIED", "")
 	_pause_first = _add_button(_pause_panel, "Resume", _resume)
-	_add_button(_pause_panel, "Restart", _restart)
-	_add_button(_pause_panel, "Return to the Manor", _to_manor)
-	_add_button(_pause_panel, "Quit", _quit)
+	_add_button(_pause_panel, "Restart", _confirm.bind(_restart, "restart"))
+	_add_button(_pause_panel, "Return to the Manor", _confirm.bind(_to_manor, "return to the Manor"))
+	_add_button(_pause_panel, "Quit", _confirm.bind(_quit, "quit"))
+	_confirm_panel = _build_panel("Abandon the run?", "")
+	_confirm_text = _confirm_panel.get_meta("subtitle") as Label
+	(_confirm_panel.get_meta("heading") as Label).add_theme_color_override("font_color", Color(0.85, 0.15, 0.2))
+	_confirm_first = _add_button(_confirm_panel, "Stay", _cancel_confirm)
+	_add_button(_confirm_panel, "Abandon", _accept_confirm)
+	_confirm_panel.visible = false
 	_death_first = _add_button(_death_panel, "Return to the Manor", _to_manor)
 	_death_retry = _add_button(_death_panel, "Try again", _restart)
 	_add_button(_death_panel, "Quit", _quit)
@@ -34,6 +49,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	for modal in get_tree().get_nodes_in_group(&"modal_menus"):
 		if modal.is_open():
 			return
+	if _confirm_panel.visible and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
+		get_viewport().set_input_as_handled()
+		_cancel_confirm()
+		return
 	if event.is_action_pressed("pause") and not _death_panel.visible:
 		get_viewport().set_input_as_handled()
 		if _pause_panel.visible:
@@ -65,6 +84,33 @@ func _resume() -> void:
 	_pause_panel.visible = false
 	get_tree().paused = false
 	Sfx.play(self, &"ui")
+
+
+## Runs `action` at once when leaving loses nothing, else asks first, naming the coin that would be lost.
+func _confirm(action: Callable, verb: String) -> void:
+	var risk := int(coin_at_risk.call()) if coin_at_risk.is_valid() else 0
+	if risk <= 0:
+		action.call()
+		return
+	_confirm_action = action
+	_confirm_text.text = (
+		"If you %s now, the %d coin you are carrying is lost.\nCoin the Sanctum already sent home is safe." % [verb, risk])
+	_pause_panel.visible = false
+	_confirm_panel.visible = true
+	_confirm_first.grab_focus()
+	Sfx.play(self, &"ui")
+
+
+func _cancel_confirm() -> void:
+	_confirm_panel.visible = false
+	_pause_panel.visible = true
+	_pause_first.grab_focus()
+	Sfx.play(self, &"ui")
+
+
+func _accept_confirm() -> void:
+	_confirm_panel.visible = false
+	_confirm_action.call()
 
 
 func _restart() -> void:
