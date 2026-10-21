@@ -4,11 +4,13 @@ extends RefCounted
 ## is a flooded pit with a low stone lip. Walkers stay out of both; shots stop at masonry but fly over pits.
 
 const SpriteFactory := preload("res://scripts/sprite_factory.gd")
+const WaterMirror := preload("res://scripts/water_mirror.gd")
+const STILL_WATER := preload("res://assets/shaders/still_water.gdshader")
 
 const SHAPES_PATH := "res://data/room_shapes.json"
 const LIP_HEIGHT := 0.35
 const LIP_WIDTH := 0.3
-const WATER_COLOR := Color(0.02, 0.05, 0.06)
+const WATER_LEVEL := 0.03
 
 var size := Vector2(16.0, 12.0)
 var id := "hall"
@@ -116,10 +118,14 @@ static func _open_end(nearer_low: bool, low: float, high: float, span: float) ->
 ## Builds the masonry blocks and the pits under `root`; returns spots for candles on the pits' lips.
 func build(root: Node3D, wall_mat: Material, wall_height: float) -> Array[Vector3]:
 	var candles: Array[Vector3] = []
-	var water := StandardMaterial3D.new()
-	water.albedo_color = WATER_COLOR
-	water.roughness = 0.04
-	water.metallic_specular = 0.9
+	var water: ShaderMaterial = null
+	if solid.has(false):  # one mirror for all the room's pits: they lie at the same height
+		var mirror := WaterMirror.new()
+		mirror.level = WATER_LEVEL
+		root.add_child(mirror)
+		water = ShaderMaterial.new()
+		water.shader = STILL_WATER
+		water.set_shader_parameter("reflection", mirror.texture())
 	for i in cuts.size():
 		var r := cuts[i]
 		var centre := Vector3(r.get_center().x, 0.0, r.get_center().y)
@@ -131,7 +137,7 @@ func build(root: Node3D, wall_mat: Material, wall_height: float) -> Array[Vector
 		var node := MeshInstance3D.new()
 		node.mesh = plane
 		node.material_override = water
-		node.position = centre + Vector3(0.0, 0.03, 0.0)
+		node.position = centre + Vector3(0.0, WATER_LEVEL, 0.0)
 		root.add_child(node)
 		var half := r.size / 2.0
 		var lip := LIP_WIDTH / 2.0

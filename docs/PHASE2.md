@@ -14,7 +14,9 @@ A run is five rooms from `data/run.json`: three combat rooms, the Sanctum, the b
 - `shapes`: the floor shapes the room may take (`data/room_shapes.json`, `scripts/room_shape.gd`). Each entry picks one
   at random and may mirror it east-west. A shape cuts rectangles out of the room: a cut against the north wall is
   full-height masonry (a notched or L-shaped room), any other cut is a flooded pit with a low stone lip and candles on
-  its corners. Walkers stay out of both; enemies that walk straight into a cut slide along it toward its open end;
+  its corners. The pits' still water is a planar mirror (`water_mirror.gd`: a camera reflected under the
+  surface renders the room at half resolution into a SubViewport; `still_water.gdshader` shows it). Only rooms with
+  pits pay for that second render. Walkers stay out of both; enemies that walk straight into a cut slide along it toward its open end;
   shots stop at masonry but fly over pits (`is_on_floor` with a negative margin). Pillars a cut removes, or leaves less
   than a walker's width beside, are dropped. The boss room and the Sanctum stay plain halls. `tests/test_data.py` checks
   every room x shape x mirror keeps the door, the hero start and the shrine on the floor and the floor in one piece.
