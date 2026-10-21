@@ -8,6 +8,11 @@
   its 16 variants in assets/tiles/manor/NAME.png with NAME.json (tile_w, tile_h, count); the game mixes them at random.
 - Objects (centrepieces, props) go to assets/props/manor/, rugs and decals to assets/decals/manor/, trimmed to their
   content with hard alpha.
+- Light sources (candle_*.png on the floor, sconce_*.png on a wall, each with an optional NAME_unlit.png) go to
+  assets/props/lights/: NAME.png, NAME_unlit.png (padded to the same size, bottoms and centres lined up), and
+  NAME_flame.png holding only the flame pixels, which the game draws unshaded so they glow. Flames are found by colour:
+  warm bright pixels in blobs; a blob is a flame if it holds a properly orange pixel (else the topmost blob is, for a
+  pale flame), which keeps brass and lit wax out. lights.json lists each one's kind, size, flame centres and unlit art.
 Builds assets/palettes/gothic_manor.json (gothic_floor + every color in the Manor art) so the art keeps its exact look.
 Run from the project root: python3 tools/make_manor_assets.py
 """
@@ -18,11 +23,14 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 RAW = Path("raw/manor")
 TILES = Path("assets/tiles/manor")
 PROPS = Path("assets/props/manor")
 DECALS = Path("assets/decals/manor")
+LIGHTS = Path("assets/props/lights")
+LIGHT_PREFIXES = ("candle_", "sconce_")
 CELL_X = [0, 33, 66, 99]
 CELL_Y = [4, 37, 70, 103]
 FACE = (1, 1, 31, 15)  # inside a cell: the top face, without the outline
@@ -64,6 +72,65 @@ def write_strip(name: str, tiles: list[Image.Image]) -> None:
     (TILES / f"{name}.json").write_text(json.dumps(meta, indent=2) + "\n")
 
 
+def flame_mask(img: Image.Image) -> tuple[np.ndarray, list[list[float]]]:
+    """The flame pixels of a light's art and the centre of each flame (x, y in pixels)."""
+    a = np.array(img).astype(int)
+    r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
+    hot = (al > 0) & (r >= 190) & (g >= 80) & (g <= 0.9 * r) & (b <= 0.55 * r)
+    orange = hot & (g <= 0.75 * r)
+    labels, count = ndimage.label(ndimage.binary_dilation(hot, iterations=1))
+    blobs = [(labels == i) & hot for i in range(1, count + 1)]
+    keep = [m for m in blobs if (m & orange).any()]
+    if not keep and blobs:
+        keep = [min(blobs, key=lambda m: np.nonzero(m)[0].min())]
+    mask = np.zeros(hot.shape, bool)
+    centres = []
+    lum = 0.3 * r + 0.59 * g + 0.11 * b
+    for m in keep:
+        m = m | (ndimage.binary_dilation(m, iterations=1) & (al > 0) & (lum > 170))  # the pale core and rim
+        mask |= m
+        ys, xs = np.nonzero(m)
+        centres.append([round(float(xs.mean()) + 0.5, 2), round(float(ys.mean()) + 0.5, 2)])
+    return mask, centres
+
+
+def pad_to(img: Image.Image, size: tuple[int, int]) -> Image.Image:
+    """Centred along the bottom edge of a canvas of `size`."""
+    out = Image.new("RGBA", size, (0, 0, 0, 0))
+    out.paste(img, ((size[0] - img.width) // 2, size[1] - img.height))
+    return out
+
+
+def write_lights(written: list[Image.Image], report: list[str]) -> None:
+    LIGHTS.mkdir(parents=True, exist_ok=True)
+    manifest = {}
+    for path in sorted(RAW.glob("*.png")):
+        name = path.stem
+        if not name.startswith(LIGHT_PREFIXES) or name.endswith("_unlit"):
+            continue
+        lit = trim(hard_alpha(Image.open(path)))
+        unlit_path = RAW / f"{name}_unlit.png"
+        unlit = trim(hard_alpha(Image.open(unlit_path))) if unlit_path.exists() else None
+        size = (max(lit.width, unlit.width if unlit else 0), max(lit.height, unlit.height if unlit else 0))
+        lit = pad_to(lit, size)
+        mask, centres = flame_mask(lit)
+        flame = np.array(lit)
+        flame[~mask] = 0
+        lit.save(LIGHTS / f"{name}.png")
+        Image.fromarray(flame).save(LIGHTS / f"{name}_flame.png")
+        written.append(lit)
+        if unlit is not None:
+            unlit = pad_to(unlit, size)
+            unlit.save(LIGHTS / f"{name}_unlit.png")
+            written.append(unlit)
+        manifest[name] = {
+            "kind": "sconce" if name.startswith("sconce_") else "candle", "w": size[0], "h": size[1],
+            "flames": centres, "unlit": unlit is not None,
+        }
+        report.append(f"{name}: {size}, {len(centres)} flame(s){', unlit' if unlit else ''}")
+    (LIGHTS / "lights.json").write_text(json.dumps(manifest, indent=2) + "\n")
+
+
 def colors_of(img: Image.Image) -> set[tuple[int, int, int]]:
     a = np.array(img)
     return {tuple(int(v) for v in p[:3]) for p in a.reshape(-1, 4) if p[3] > 0}
@@ -76,6 +143,8 @@ def main() -> int:
     report = []
     for path in sorted(RAW.glob("*.png")):
         name = path.stem
+        if name.startswith(LIGHT_PREFIXES):
+            continue
         img = hard_alpha(Image.open(path))
         if name in FLAT_TILESETS or name in WALL_TILESETS:
             tiles = faces(img, double=name in FLAT_TILESETS)
@@ -87,6 +156,7 @@ def main() -> int:
         img.save((DECALS if name.startswith(FLAT_PREFIXES) else PROPS) / f"{name}.png")
         written.append(img)
         report.append(f"{name}: {img.size}")
+    write_lights(written, report)
 
     pal = json.loads(Path("assets/palettes/gothic_floor.json").read_text())
     pal["name"] = "gothic_manor"

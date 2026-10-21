@@ -59,6 +59,21 @@ func contains(pos: Vector3, margin: float) -> bool:
 	return true
 
 
+## The z of the north wall's face at `x`: the outer wall, or the south face of masonry cut out there; INF when `x` is
+## within `clear` m of a masonry block's side (no flat wall for a sconce).
+func north_face(x: float, clear: float) -> float:
+	var z := -size.y / 2.0
+	for i in cuts.size():
+		if not solid[i]:
+			continue
+		var r := cuts[i]
+		if x > r.position.x - clear and x < r.end.x + clear:
+			if x < r.position.x + clear or x > r.end.x - clear:
+				return INF
+			z = maxf(z, r.end.y)
+	return z
+
+
 func random_point(margin: float) -> Vector3:
 	for attempt in 60:
 		var p := Vector3(

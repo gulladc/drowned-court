@@ -9,7 +9,8 @@ const SpriteFactory := preload("res://scripts/sprite_factory.gd")
 const DRESSING := "res://data/manor_dressing.json"
 const PROPS := "res://assets/props/manor/%s.png"
 const DECALS := "res://assets/decals/manor/%s.png"
-const CANDLE := "res://assets/props/candle.png"
+const LightProps := preload("res://scripts/light_props.gd")
+const TIER_CANDLE := "candle_stick"  # unlit until its tier is restored
 const RUINED := Color(0.8, 0.78, 0.86)  # how grey a ruined room is drawn
 const LIGHT_COLOR := Color(1.0, 0.72, 0.45)
 const LIGHT_MIN := 0.5
@@ -25,6 +26,7 @@ var _parts: Array[Dictionary] = []  # {sprite, ruined: Texture2D or null, restor
 var _light: OmniLight3D
 var _label: Label3D
 var _flames: Array[Node3D] = []
+var _wicks: Array[Node3D] = []  # the same candles unlit
 
 
 func setup(def: Dictionary, tier: int, size := 1.0) -> void:
@@ -53,13 +55,12 @@ func setup(def: Dictionary, tier: int, size := 1.0) -> void:
 	_label.position = Vector3(0.0, 3.4, 0.6)
 	add_child(_label)
 	for i in _max_tier:  # one candle per tier, lit as each tier is restored
-		var s := Sprite3D.new()
-		s.texture = load(CANDLE) as Texture2D
-		var flame := SpriteFactory.stand_sprite(s, s.texture.get_height(), false)
-		flame.scale = Vector3.ONE * 0.7
-		flame.position = Vector3(-0.5 + i * 0.5, 0.0, 1.0)
-		add_child(flame)
-		_flames.append(flame)
+		for lit: bool in [true, false]:
+			var candle := LightProps.make(TIER_CANDLE, lit)
+			candle.scale = Vector3.ONE * 0.6
+			candle.position = Vector3(-0.5 + i * 0.5, 0.0, 1.0)
+			add_child(candle)
+			(_flames if lit else _wicks).append(candle)
 	set_tier(tier)
 
 
@@ -74,6 +75,7 @@ func set_tier(tier: int) -> void:
 	_light.light_energy = lerpf(LIGHT_MIN, LIGHT_MAX, t)
 	for i in _flames.size():
 		_flames[i].visible = i < _tier
+		_wicks[i].visible = i >= _tier
 	var status := "ruined" if _tier == 0 else ("restored" if _tier == _max_tier else "tier %d of %d" % [_tier, _max_tier])
 	_label.text = "%s\n%s" % [title.to_upper(), status]
 	_label.modulate = Color(0.75, 0.75, 0.8) if _tier == 0 else Color(1.0, 0.88, 0.6)

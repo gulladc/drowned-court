@@ -1,0 +1,102 @@
+{
+  "candle_cluster": {
+    "kind": "candle",
+    "w": 40,
+    "h": 44,
+    "flames": [
+      [
+        20.4,
+        2.9
+      ],
+      [
+        11.32,
+        10.14
+      ],
+      [
+        29.23,
+        13.77
+      ],
+      [
+        19.94,
+        21.72
+      ]
+    ],
+    "unlit": true
+  },
+  "candle_lantern": {
+    "kind": "candle",
+    "w": 34,
+    "h": 53,
+    "flames": [
+      [
+        16.88,
+        36.17
+      ]
+    ],
+    "unlit": false
+  },
+  "candle_pricket": {
+    "kind": "candle",
+    "w": 29,
+    "h": 55,
+    "flames": [
+      [
+        14.95,
+        3.77
+      ]
+    ],
+    "unlit": true
+  },
+  "candle_stick": {
+    "kind": "candle",
+    "w": 29,
+    "h": 63,
+    "flames": [
+      [
+        14.5,
+        4.9
+      ]
+    ],
+    "unlit": true
+  },
+  "sconce_double": {
+    "kind": "sconce",
+    "w": 46,
+    "h": 49,
+    "flames": [
+      [
+        6.61,
+        6.39
+      ],
+      [
+        39.39,
+        8.5
+      ]
+    ],
+    "unlit": false
+  },
+  "sconce_gargoyle": {
+    "kind": "sconce",
+    "w": 46,
+    "h": 52,
+    "flames": [
+      [
+        23.59,
+        33.59
+      ]
+    ],
+    "unlit": false
+  },
+  "sconce_lantern": {
+    "kind": "sconce",
+    "w": 44,
+    "h": 52,
+    "flames": [
+      [
+        33.5,
+        39.86
+      ]
+    ],
+    "unlit": false
+  }
+}

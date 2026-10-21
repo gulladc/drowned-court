@@ -12,12 +12,15 @@ extends Node3D
 
 const SpriteFactory := preload("res://scripts/sprite_factory.gd")
 const Atmosphere := preload("res://scripts/atmosphere.gd")
+const LightProps := preload("res://scripts/light_props.gd")
 
 const TILE_PX := 32
 const PIXELS_PER_METER := 32.0  # one 32px tile is one meter
 const ROOM_W := 16  # the default room; a run room can set its own size (room_size)
 const ROOM_H := 12
 const WALL_HEIGHT := 4.0
+const CANDLE_FORWARD := 0.55  # a candle's light hangs this far in front of its flame: nearer burns the sprite white
+const SCONCE_FORWARD := 0.8
 
 # Camera. Octopath-style: narrow FOV, long distance, fixed tilt, no rotation.
 const CAM_TILT_DEG := 50.0
@@ -50,6 +53,7 @@ var room_size := Vector2(ROOM_W, ROOM_H)
 var room_root: Node3D  # the room's floor, walls, candles and haze, rebuilt when a room changes size
 var room_wall_mat: StandardMaterial3D
 var shape_candles: Array[Vector3] = []  # extra candle spots the room's shape asks for (on its pits' lips)
+var light_rng := RandomNumberGenerator.new()  # which candle or sconce stands at each spot (the run reseeds it)
 
 var time := 0.0
 var attacking := false
@@ -222,7 +226,6 @@ func _build_props() -> void:
 
 ## Candles (their default spots spread to fit the room's size), their spores, and the mist and silt over the room.
 func _build_candles_and_haze() -> void:
-	var candle_tex := load("res://assets/props/candle.png") as Texture2D
 	var stretch := room_size / Vector2(ROOM_W, ROOM_H)
 	var candle_spots := [
 		Vector3(-3.6, 0.0, -5.3),
@@ -240,23 +243,41 @@ func _build_candles_and_haze() -> void:
 			spots.append(at)
 	spots.append_array(shape_candles)
 	var flames: Array[Vector3] = []
-	for p in spots:
-		var s := Sprite3D.new()
-		s.texture = candle_tex
-		var candle := SpriteFactory.stand_sprite(s, candle_tex.get_height(), false)  # unshaded: the flame must look lit
-		candle.position = p
-		room_root.add_child(candle)
-		var light := OmniLight3D.new()
-		light.position = p + Vector3(0.0, 0.95, 0.15)
-		light.light_color = Color(1.0, 0.62, 0.28)
-		light.shadow_enabled = true
-		candle_base_energy.append(atmo.style_candle(light))
-		room_root.add_child(light)
-		candle_lights.append(light)
-		flames.append(light.position)
+	for p in spots:  # a spot above the floor is on a pit's lip: only a small light fits
+		var candle := LightProps.make(LightProps.pick("candle", light_rng, p.y > 0.0))
+		flames.append(add_light(room_root, candle, p, CANDLE_FORWARD))
+	# wall sconces along the north wall, clear of the door in its middle
+	var across := [-0.3, 0.3] if room_size.x < 20.0 else [-0.38, -0.16, 0.16, 0.38]
+	for f: float in across:
+		var x := f * room_size.x
+		var z := _north_face(x)
+		var id := LightProps.pick("sconce", light_rng)
+		if id != "" and is_finite(z):
+			var at := Vector3(x, LightProps.sconce_mount(), z)
+			flames.append(add_light(room_root, LightProps.make(id), at, SCONCE_FORWARD, false))
 	atmo.add_embers(room_root, flames)
 	atmo.add_mist(room_root, room_size)
 	atmo.add_dust(room_root, room_size)
+
+
+## Puts a candle or sconce from LightProps at `at` with a flickering light at its flame, `forward` m out toward the
+## camera so it lights the sprite's face; returns where the light is.
+func add_light(parent: Node3D, prop: Node3D, at: Vector3, forward: float, shadows := true) -> Vector3:
+	prop.position = at
+	parent.add_child(prop)
+	var light := OmniLight3D.new()
+	light.position = at + (prop.get_meta("flame") as Vector3) + Vector3(0.0, 0.0, forward)
+	light.light_color = Color(1.0, 0.62, 0.28)
+	light.shadow_enabled = shadows
+	candle_base_energy.append(atmo.style_candle(light))
+	parent.add_child(light)
+	candle_lights.append(light)
+	return light.position
+
+
+## Where the north wall's face is at `x` (a sconce hangs there); overridden by the run for its masonry, INF = no wall.
+func _north_face(_x: float) -> float:
+	return -room_size.y / 2.0
 
 
 func _build_characters() -> void:

@@ -100,6 +100,7 @@ var _slowmo_id := 0
 
 func _ready() -> void:
 	_shape_rng.randomize()
+	light_rng.randomize()
 	super()
 	_load_enemy_defs()
 	_load_run_data()
@@ -392,6 +393,10 @@ func _build_room_shape() -> void:
 
 func _candle_ok(p: Vector3) -> bool:
 	return shape.contains(p, 0.6)
+
+
+func _north_face(x: float) -> float:
+	return shape.north_face(x, 0.8)
 
 
 func _rebuild_pillars() -> void:

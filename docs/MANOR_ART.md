@@ -104,6 +104,15 @@ Upright, front-facing 3/4 view, transparent background, base at the bottom. Two 
 
 ## 6. Light sources (candles and sconces, for the Manor and the run rooms)
 
+**Status (Oct 2026):** in the game: `candle_stick`, `candle_pricket`, `candle_cluster` (each with `_unlit`),
+`candle_lantern`, `sconce_double`, `sconce_gargoyle`, `sconce_lantern`. The tool writes `assets/props/lights/`
+(lit, unlit, flame-only art and `lights.json`); `scripts/light_props.gd` builds them; sizes and odds are in
+`data/light_props.json`. Run rooms: random floor lights (small ones on pit rims), 2-4 sconces on the north wall and on
+masonry faces. Manor: candle spots at an outer north wall become sconces (not on walls between rooms, which fade, nor
+beside windows); the rest are random floor lights, the same every visit. The restoration candles in front of each
+centrepiece are candlesticks, unlit until their tier is restored. The shrine keeps its old candles. Not yet supported:
+`.gif` flicker.
+
 Today every light is the same 16x32 `candle.png`. These replace it with a mix: the code picks one at random per light,
 puts sconces only on north walls, and finds the flame by its brightest pixels to hang the light there.
 

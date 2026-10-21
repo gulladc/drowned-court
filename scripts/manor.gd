@@ -56,6 +56,7 @@ var _fade: ColorRect
 func _ready() -> void:
 	_layout = SpriteFactory.load_json(LAYOUT)
 	area = str(Engine.get_meta(&"manor_area", HALL))
+	light_rng.seed = 7  # the same candles and sconces in the same places every visit
 	if area != HALL and not (_layout["underground"] as Array).has(area):
 		area = HALL  # rooms above ground are part of the open plan now
 	super()
@@ -117,8 +118,16 @@ func _build_props() -> void:
 			var r: Array = a["rect"]
 			var w := float(r[2]) - float(r[0])
 			var spots: Array = a.get("candles", [[0.2, 0.0], [0.8, 0.0]])  # [fraction across, metres in from the north]
-			for c: Array in spots:
-				flames.append(_add_candle(Vector3(float(r[0]) + w * float(c[0]), 0.0, float(r[1]) + 0.6 + float(c[1]))))
+			for c: Array in spots:  # one at the north edge hangs on the wall as a sconce if there is wall to hang it on
+				var x := float(r[0]) + w * float(c[0])
+				var north := float(r[1])
+				var sconce := LightProps.pick("sconce", light_rng) if float(c[1]) == 0.0 and _sconce_fits(x, north) else ""
+				if sconce != "":
+					var at := Vector3(x, LightProps.sconce_mount(), north)
+					flames.append(add_light(self, LightProps.make(sconce), at, SCONCE_FORWARD, false))
+				else:
+					var candle := LightProps.make(LightProps.pick("candle", light_rng))
+					flames.append(add_light(self, candle, Vector3(x, 0.0, north + 0.6 + float(c[1])), CANDLE_FORWARD))
 			for d: Array in a.get("decals", []):  # [art, x, z] lying on the floor
 				var decal := SpriteFactory.flat(load(DECALS % str(d[0])) as Texture2D)
 				decal.position += Vector3(float(d[1]), 0.0, float(d[2]))
@@ -131,20 +140,16 @@ func _build_props() -> void:
 		candle_base_energy[i] *= CANDLE_DIM
 
 
-func _add_candle(p: Vector3) -> Vector3:
-	var s := Sprite3D.new()
-	s.texture = load("res://assets/props/candle.png") as Texture2D
-	var candle := SpriteFactory.stand_sprite(s, s.texture.get_height(), false)
-	candle.position = p
-	add_child(candle)
-	var light := OmniLight3D.new()
-	light.position = p + Vector3(0.0, 0.95, 0.15)
-	light.light_color = Color(1.0, 0.62, 0.28)
-	light.shadow_enabled = true
-	candle_base_energy.append(atmo.style_candle(light))
-	add_child(light)
-	candle_lights.append(light)
-	return light.position
+## A sconce needs solid wall behind it, a metre either side, and no window there. Only an outer wall (nothing open
+## beyond it): a wall between two rooms fades while you are in the room it hides, and the sconce would float.
+func _sconce_fits(x: float, north: float) -> bool:
+	for dx: float in [-0.8, 0.0, 0.8]:
+		if map.is_open_at(x + dx, north - 0.5) or map.is_open_at(x + dx, north - 1.5):
+			return false
+	for win: Array in _layout.get("windows", []):
+		if absf(float(win[0]) - x) < 1.6 and absf(float(win[1]) - north) < 0.5:
+			return false
+	return true
 
 
 # ------------------------------------------------------------ world for the hero ---
