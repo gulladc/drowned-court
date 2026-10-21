@@ -102,7 +102,43 @@ Upright, front-facing 3/4 view, transparent background, base at the bottom. Two 
 | `decal_wax.png` | ~32 | top-down view of old candle wax drips and a melted stub |
 | `decal_straw.png` | ~48 | top-down view of loose scattered straw |
 
-## 6. Later (not needed yet)
+## 6. Light sources (candles and sconces, for the Manor and the run rooms)
+
+Today every light is the same 16x32 `candle.png`. These replace it with a mix: the code picks one at random per light,
+puts sconces only on north walls, and finds the flame by its brightest pixels to hang the light there.
+
+- **Names:** `raw/manor/candle_NAME.png` for things that stand on the floor, `raw/manor/sconce_NAME.png` for things on a
+  wall. Optional, same size and framing: `candle_NAME_unlit.png` (for ruined rooms) and `candle_NAME.gif` (flicker).
+- **Canvas:** 48x48 (the size your Manor props worked at), 64x64 for the candelabra. Ask for the object to fill the
+  canvas height; I scale it in game, so a too-small object (a few blurry pixels) is the thing to avoid.
+- **View:** floor pieces as the props, *low top-down* / "front view seen slightly from above". Sconces are seen
+  **straight from the front** (they hang flat on the wall).
+- **Same style:** use a kept Manor prop (`altar_restored.png` or `weapon_rack.png`) as the style reference image, and
+  keep the shared style sentence.
+- **Flames:** small and solid, a few pixels of yellow-white core inside orange. No glow halo or light pool: the game
+  adds real light, and painted glow looks like a smudge.
+- **Unlit:** take the lit image as the init image and inpaint just the flame with "unlit black wick, thin smoke".
+- **Flicker (optional):** PixelLab's animate tool on the lit image, "candle flame flickering gently", 4 frames.
+
+Every prompt ends with: `single object, centered, fills the canvas, [style], transparent background, no floor, no
+cast shadow, no glow`.
+
+| File | Prompt |
+|---|---|
+| `candle_stick.png` | one tall white wax candle in a tarnished iron candlestick with a drip tray, wax running down the side, small lit flame, front view seen slightly from above |
+| `candle_cluster.png` | cluster of four melted church candles of different heights standing in a pool of old wax, small lit flames, front view seen slightly from above |
+| `candle_pricket.png` | tall gothic brass floor pricket stand with one thick pillar candle, ornate tripod feet, small lit flame, front view seen slightly from above |
+| `candle_skull.png` | squat melted candle on top of an old cracked skull, wax dripped over the brow, small lit flame, front view seen slightly from above |
+| `candle_lantern.png` | small iron floor lantern with cracked glass panes and a candle burning inside, ring handle on top, front view seen slightly from above |
+| `candle_bottle.png` | stub of a candle stuck in the neck of a dusty green wine bottle, thick wax drips, small lit flame, front view seen slightly from above (for the Servants' quarters) |
+| `candelabra.png` (64x64) | tall wrought-iron floor candelabra with three curling arms and three lit candles, front view seen slightly from above |
+| `sconce_iron.png` | single-arm wrought-iron wall sconce holding one lit candle, drip pan, mounting plate with rivets, straight front view, flat against a wall |
+| `sconce_double.png` | two-armed tarnished brass wall sconce with a dented round reflector plate behind two lit candles, straight front view |
+| `sconce_gargoyle.png` | small stone gargoyle head mounted on a wall, holding a lit candle in its jaws, straight front view |
+| `sconce_torch.png` | iron wall bracket ring holding a burning wooden torch wrapped in pitch-soaked cloth, straight front view (for the dungeon) |
+| `sconce_lantern.png` | iron wall arm with a small hanging lantern on a short chain, candle burning inside, straight front view |
+
+## 7. Later (not needed yet)
 
 - Stairs: the steps are 3D blocks today; a `stair_step.png` (seamless top-down worn stone step edge) would texture them.
 - The Crypt below ground and the Servants' quarters get their own pass when they are built out.
