@@ -12,14 +12,15 @@
 		{"id": "chapel", "name": "The Chapel", "rect": [7, -13, 19, -4], "room": "chapel", "station": [13.0, -11.4], "floor": "floor_chapel"},
 		{"id": "training_yard", "name": "The Training Yard", "rect": [-16, 0, -7, 8], "room": "training_yard",
 			"station": [-11.5, 1.6], "basin": [-8.6, 5.6], "floor": "floor_yard"},
-		{"id": "servants", "name": "The Servants' Quarters", "rect": [7, 4, 18, 13], "floor": "floor_servants",
+		{"id": "servants", "name": "The Servants' Quarters", "rect": [7, 4, 18, 13], "room": "servants",
+			"station": [12.5, 6.4], "floor": "floor_servants",
 			"decals": [["decal_dust", 10.0, 6.5], ["decal_dust", 14.5, 10.0]]}
 	],
 	"openings": [
 		{"rect": [-7, -6, -6, -3]},
 		{"rect": [-7, 2, -6, 5]},
 		{"rect": [6, -7, 7, -4]},
-		{"rect": [6, 5, 7, 8], "blocked": "THE SERVANTS' QUARTERS\ncollapsed"}
+		{"rect": [6, 5, 7, 8]}
 	],
 	"stairs": [
 		{"id": "cellar", "label": "THE CELLAR\ndescend", "rect": [-2, -11, 1, -7], "down": "north", "trigger": [-2, -11, 1, -9]},

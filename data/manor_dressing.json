@@ -43,5 +43,15 @@
 			{"art": "dummy", "states": true, "at": [-3.6, 3.4], "scale": 1.2, "flip": true},
 			{"art": "weapon_rack", "at": [3.0, -0.4], "scale": 1.1}
 		]
+	},
+	"pantry": {
+		"_note": "Placeholder until the Servants' Quarters art (docs/MANOR_ART.md): the servants' long table and benches.",
+		"centre": {"art": "reading_table", "scale": 1.5, "states": false}, "radius": 1.0,
+		"props": [
+			{"art": "pew", "at": [-2.0, 1.0], "scale": 0.8},
+			{"art": "pew", "at": [2.0, 1.0], "scale": 0.8, "flip": true},
+			{"art": "decal_wax", "flat": true, "at": [0.6, 0.8], "lift": 0.02},
+			{"art": "decal_dust", "flat": true, "at": [-2.6, 3.0]}
+		]
 	}
 }

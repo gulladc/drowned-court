@@ -19,6 +19,7 @@ const EnemyActor := preload("res://scripts/enemy.gd")
 const AbilitiesScript := preload("res://scripts/abilities.gd")
 const HudScript := preload("res://scripts/hud.gd")
 const RoomShape := preload("res://scripts/room_shape.gd")
+const SanctumShop := preload("res://scripts/sanctum_shop.gd")
 
 const PILLAR_RADIUS := 0.55
 const POTION_SIZE_M := 0.65
@@ -35,6 +36,7 @@ const ADDITIVE_MODS := ["lifesteal", "crit_chance", "insane_damage", "regen", "k
 var hero: Node3D
 var menus: CanvasLayer
 var pact_menu: CanvasLayer
+var shop: Node  # the butler's shop in the Sanctum (sanctum_shop.gd)
 var enemies: Array[Node3D] = []
 var enemy_defs: Dictionary = {}
 var pillars: Array[Vector3] = []
@@ -48,7 +50,7 @@ var pacts_taken: Array[Dictionary] = []
 var scars: Array[String] = []
 var run_log := RunLog.new()  # one line per finished run in user://run_log.jsonl (see run_log.gd)
 var meta := MetaSave.new()  # the Manor's saved state: restored rooms, coin at home (see meta.gd, docs/MANOR.md)
-var purse := RunPurse.new()  # coin carried this run; at risk until the Sanctum banks it
+var purse := RunPurse.new()  # coin carried this run; at risk until sent home from the Sanctum or a victory
 var coin_drops: Node3D
 var sanity: SanityRules  # the director owns it; this is a shortcut
 var director: Node3D
@@ -94,6 +96,7 @@ var _message: Label
 var _hurt_flash: ColorRect
 var _coin_label: Label
 var _settled := false
+var _offered: Array = []  # the pact cards on the altar now
 var _base_time_scale := 1.0
 var _slowmo_id := 0
 
@@ -128,6 +131,10 @@ func _ready() -> void:
 	pact_menu = PactMenuScript.new()
 	add_child(pact_menu)
 	pact_menu.chosen.connect(_on_pact_chosen)
+	pact_menu.reroll_requested.connect(_on_pact_reroll)
+	shop = SanctumShop.new()
+	add_child(shop)
+	shop.setup(self, meta.vendor_perks())
 	coin_drops = CoinDrops.new()
 	coin_drops.hero = hero
 	add_child(coin_drops)
@@ -324,6 +331,8 @@ func _enter_room(index: int) -> void:
 	room_index = index
 	_room = rooms[run_order[index]]
 	run_log.room_entered(index + 1, hero.health, hero.max_health, sanity.value)
+	shop.room_entered()
+	_refresh_pact_label()
 	_room_done = false
 	_room_drops = 0
 	_wave_i = -1
@@ -556,27 +565,42 @@ func _build_altar() -> void:
 	_altar.visible = false
 
 
+## The Sanctum heals, then the butler's shop opens (spend, send coin home, or keep it), then the pact offer.
 func _open_sanctum() -> void:
-	var sent := purse.bank()  # the Sanctum is safe ground: what you carry is sent home to the Manor
-	if sent > 0:
-		meta.add_coin(sent)
-		show_message("The Sanctum    %d coin sent home" % sent, 3.0)
 	hero.heal(hero.max_health * _sanctum_heal)
 	sanity.restore(float(sanity.cfg["sanctum_restore"]))
+	await get_tree().create_timer(0.8).timeout
+	await shop.visit()
+	_refresh_pact_label()
+	_offer_pacts([])
+
+
+## Three pacts not yet taken, avoiding the ids in `skip` (the cards a reroll replaces) while enough others remain.
+func _offer_pacts(skip: Array[String]) -> void:
 	var taken_ids: Array[String] = []
 	for taken in pacts_taken:
 		taken_ids.append(str(taken["id"]))
 	var candidates: Array[Dictionary] = []
+	var spare: Array[Dictionary] = []
 	for pact in pact_pool:
 		if not taken_ids.has(str(pact["id"])):
-			candidates.append(pact)
+			(spare if skip.has(str(pact["id"])) else candidates).append(pact)
 	candidates.shuffle()
-	var offer: Array = candidates.slice(0, 3)
-	if offer.is_empty():
+	spare.shuffle()
+	_offered = (candidates + spare).slice(0, 3)
+	if _offered.is_empty():
 		_set_door_open(true)
 		return
-	await get_tree().create_timer(0.8).timeout
-	pact_menu.offer(offer, sanity, director.final_stand.can_trigger())
+	pact_menu.offer(_offered, sanity, director.final_stand.can_trigger(), shop.reroll_offer())
+
+
+func _on_pact_reroll() -> void:
+	if not shop.buy(SanctumShop.REROLL):
+		return
+	var skip: Array[String] = []
+	for pact in _offered:
+		skip.append(str(pact["id"]))
+	_offer_pacts(skip)
 
 
 func _on_pact_chosen(pact: Dictionary) -> void:
@@ -630,6 +654,8 @@ func _refresh_pact_label() -> void:
 	var text := "Pacts: " + ", ".join(names) if not names.is_empty() else ""
 	if not scars.is_empty():
 		text += ("   " if text != "" else "") + "Scars: " + ", ".join(scars)
+	if shop != null and not shop.active_buffs().is_empty():
+		text += ("   " if text != "" else "") + ", ".join(shop.active_buffs())
 	_pact_label.text = text
 
 
@@ -680,7 +706,8 @@ func _settle_run(outcome: String) -> String:
 
 func _coin_report() -> Dictionary:
 	return {
-		"coin_earned": purse.earned, "coin_banked": purse.banked, "coin_lost": purse.lost, "loadout": abilities.loadout}
+		"coin_earned": purse.earned, "coin_banked": purse.banked, "coin_lost": purse.lost, "coin_spent": purse.spent,
+		"bought": shop.bought, "loadout": abilities.loadout}
 
 
 func _on_coin_collected(value: int, at: Vector3) -> void:

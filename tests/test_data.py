@@ -125,16 +125,24 @@ class DataTests(unittest.TestCase):
         abilities = load(ROOT / "data" / "abilities.json")
         ability_ids = {a["id"] for a in abilities["abilities"] + abilities["planned"]}
         ids, unlocked, taught = set(), [], []
+        vendor_data = load(ROOT / "data" / "vendor.json")
+        item_ids = {i["id"] for i in vendor_data["items"]}
+        unlocked_items = []
         for room in manor["rooms"]:
             self.assertNotIn(room["id"], ids)
             ids.add(room["id"])
-            self.assertIn(room["kind"], ("shelf", "altar", "tomb", "yard"))
+            self.assertIn(room["kind"], ("shelf", "altar", "tomb", "yard", "pantry"))
             costs = [t["cost"] for t in room["tiers"]]
             self.assertEqual(costs, sorted(costs), room["id"])  # each tier costs at least as much as the last
             for t in room["tiers"]:
                 for k in ("name", "cost", "perk", "effects", "note"):
                     self.assertIn(k, t)
                 self.assertTrue(set(t["effects"]) <= allowed, t["name"])
+                vendor = t.get("vendor", {})
+                self.assertTrue(set(vendor) <= {"unlock", "stock", "price"}, t["name"])
+                for iid in vendor.get("unlock", []):
+                    self.assertIn(iid, item_ids)
+                    unlocked_items.append(iid)
                 for pid in t.get("unlock_pacts", []):
                     self.assertIn(pid, pact_ids)
                     unlocked.append(pid)
@@ -144,6 +152,8 @@ class DataTests(unittest.TestCase):
                     taught.append(aid)
         self.assertEqual(len(unlocked), len(set(unlocked)))  # a pact is unlocked once
         self.assertEqual(len(taught), len(set(taught)))  # and an ability taught once
+        locked = {i["id"] for i in vendor_data["items"] if i.get("locked")}
+        self.assertEqual(sorted(unlocked_items), sorted(locked))  # every locked item is unlocked by exactly one tier
         total = sum(t["cost"] for r in manor["rooms"] for t in r["tiers"])
         self.assertGreaterEqual(total, 3500)  # pacing: ~140 coin per winning run, so 25+ runs for what is built
         self._check_layout(ids)
@@ -321,6 +331,24 @@ class DataTests(unittest.TestCase):
             self.assertGreaterEqual(a["echo_delay"], 0.8)
         self.assertIn("afterimage", hollow)
         self.assertLess(hollow["tint"][0] + hollow["tint"][1], hollow["tint"][2])  # violet-dominant
+
+    def test_vendor(self):
+        v = load(ROOT / "data" / "vendor.json")
+        ids = [i["id"] for i in v["items"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertIn("reroll", ids)  # sanctum_shop.gd sells it in the pact panel
+        for i in v["items"]:
+            for k in ("id", "name", "description", "price", "stock"):
+                self.assertIn(k, i, i["id"])
+            self.assertGreater(i["price"], 0)
+            self.assertGreaterEqual(i["stock"], 1)
+            does = [k for k in ("heal", "sanity", "effects", "reroll") if k in i]
+            self.assertEqual(len(does), 1, i["id"])  # each item does one thing
+            if "heal" in i:
+                self.assertTrue(0 < i["heal"] <= 1)
+            if "effects" in i:
+                self.assertGreaterEqual(i.get("rooms", 1), 1)
+        self.assertLessEqual(sum(i["price"] for i in v["items"]), 120)  # about one Sanctum's coin buys everything
 
     def _check_layout(self, room_ids):
         """manor_layout.json: every room is placed once, furnishings sit inside their area, spawns stand on floor."""

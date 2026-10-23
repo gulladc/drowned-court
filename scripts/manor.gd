@@ -30,7 +30,7 @@ const CAM_LEAD := Vector2(9.0, 6.0)  # how far the camera's view reaches from it
 const CAM_FOLLOW := 4.0
 const AMBIENT := {  # per-room tint of the dark
 	"shelf": Color(0.3, 0.22, 0.17), "altar": Color(0.2, 0.18, 0.36), "tomb": Color(0.18, 0.26, 0.26),
-	"yard": Color(0.3, 0.27, 0.22)}
+	"yard": Color(0.3, 0.27, 0.22), "pantry": Color(0.26, 0.22, 0.2)}
 const CANDLE_DIM := 0.6  # the Manor is mostly dark: only a few candles still burn
 
 var hero: Node3D

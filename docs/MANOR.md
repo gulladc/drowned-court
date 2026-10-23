@@ -1,8 +1,9 @@
 # The Manor (meta layer)
 
 Status: 0.5.1 (rooms as separate areas, slower pacing), plus the Training Yard's room and loadout picker (after 0.6.3).
-The hub, the save file, the coin economy and four restorable rooms work. The Yard's three tiers teach Feral Thirst,
-Blood Price and Hemorrhage (all built, Oct 2026). The in-run vendor, the other two rooms and story gating are planned
+The hub, the save file, the coin economy and five restorable rooms work. The Yard's three tiers teach Feral Thirst,
+Blood Price and Hemorrhage (all built, Oct 2026). The butler's shop in the Sanctum and the Servants' Quarters that
+improve it are built (Oct 2026, see "The butler's shop"). The Cellar, story gating and real Servants' art are planned
 (see the end).
 
 ## Narrative frame
@@ -17,22 +18,22 @@ children, a name scratched out). Lore is delivered as item notes, never cutscene
 
 Coin drops from enemies (`"coin": [min, max]` in each enemy's JSON; the boss gives 40) and, later, from chests. It is
 collected by walking close, and when a room is won every coin on the floor flies to the hero. There is no second currency.
-Dead Cells' tension comes from the choice instead: coin is **at risk** until it is banked, and later a vendor will let you
+Dead Cells' tension comes from the choice instead: coin is **at risk** until it is banked, and the butler's shop lets you
 spend it in the run, so each coin spent in the run is a coin not spent on the house.
 
-**Decision (2026-10-16): lose unspent coin on death.** Because the first build has no vendor to spend coin on, the rule is
-implemented like this so a failed run is not worth nothing:
+**Decision (2026-10-16): lose unspent coin on death.** **Decision (2026-10-23): banking at the Sanctum is a choice.**
 
 - Coin carried in a run is at risk.
-- **The Sanctum banks it**: arriving there sends what you carry home. A victory banks the rest.
-- Dying, being unmoored, or quitting loses only what is still carried. Dying in the boss room keeps rooms 1-3's coin.
+- **Only a Sanctum or a victory sends coin home.** At the Sanctum the butler's panel offers to send everything you carry
+  home; you can also spend it there, or keep it (still at risk) for a later shop once a run has more than one boss.
+  A victory banks whatever is still carried.
+- Dying, being unmoored, or quitting loses only what is still carried. Dying in the boss room keeps what you sent home.
 - Dying before the Sanctum (rooms 1-3) loses everything earned so far.
 - Restart, Return to the Manor and Quit in the pause menu abandon the run. While coin is carried, an "Abandon the run?"
   panel says how much will be lost (Stay is the default button; Esc or B goes back to the pause menu).
 
-`RunPurse` (`scripts/run_purse.gd`) holds `carried / earned / banked / lost`; the run log records `coin_earned`,
-`coin_banked`, `coin_lost`. When the vendor exists the Sanctum becomes the place where you choose to spend or bank.
-If it proves too harsh, the soft versions are one change each: keep a share on death, or bank per room.
+`RunPurse` (`scripts/run_purse.gd`) holds `carried / earned / banked / spent / lost`; the run log records `coin_earned`,
+`coin_banked`, `coin_spent`, `coin_lost` and `bought`. If it proves too harsh, the soft versions are one change each: keep a share on death, or bank per room.
 
 ## Rooms and tiers (first build)
 
@@ -49,10 +50,36 @@ test only requires the total to stay above 3,500.
 | Chapel (120 / 350 / 800) | sanity | sanity loss x0.9 | x0.9 again | x0.9 again |
 | Crypt (120 / 350 / 800) | health | max health +10% | +10% | +10%, potions heal 20% more |
 | Training Yard (150 / 400 / 900) | abilities | learn Feral Thirst | learn Blood Price | learn Hemorrhage |
+| Servants' Quarters (150 / 400 / 800) | the shop | Bitter Tonic and pact reroll stocked | two of everything | prices x0.75 |
 
 The Yard brings the total to 5,440 coin. Its tiers are `unlock_abilities` lists. A tier whose ability is still under
 `"planned"` in `abilities.json` cannot be restored (`meta.gd` `tier_ready`; the restore button says "coming in a later
 build"), so the coin is never spent on nothing. Moving an ability from `planned` to `abilities` opens its tier.
+
+## The butler's shop (Sanctum) and the Servants' Quarters
+
+Entering the Sanctum heals as before, then the butler's panel opens (`scripts/sanctum_shop.gd` holds the stock and rules,
+`scripts/vendor_menu.gd` draws it, `data/vendor.json` the items). Buying pays from the carried coin and works at once.
+Below the items: **Send N coin home** (banks everything carried) and **Go on to the altar**, which opens the pact offer.
+Coin not sent home stays carried. Stock is per visit.
+
+| Item | Price | Does | Needs |
+|---|---|---|---|
+| Blood-Wine Draught | 25 | heal 35% of max health | - |
+| Votive Candle | 20 | restore 25 sanity | - |
+| Bitter Tonic | 30 | +25% damage for the next room (the boss), then wears off | Servants' tier 1 |
+| A Word with the Patrons | 12 | reroll the pact offer (a button under the cards) | Servants' tier 1 |
+
+A Sanctum sees about 110 coin, so buying everything costs most of a run's coin. Locked items show greyed with "restore the
+Servants' Quarters". The tonic's name shows by the pact list while it works.
+
+The Servants' Quarters open off the great hall (the fallen beams are gone). Their tiers carry a `vendor` entry instead of
+run `effects`: `unlock` (item ids), `stock` (+1 of every item), `price` (multiplier); `meta.gd` `vendor_perks()` adds them
+up. The room is furnished with placeholder art (the reading table and two pews as the servants' table) until its own
+art exists (MANOR_ART.md section 7). The total to restore everything is now 6,790 coin.
+
+The balance bot shops by `--extra shop=bank` (default: buys nothing and banks all, like the old Sanctum), `shop=buy`
+(a draught when below 60% health, a candle below 60 sanity, the tonic when stocked, then banks) or `shop=keep`.
 
 ## The Training Yard and the loadout
 
@@ -80,7 +107,7 @@ floor plan** (the user's sketch, Oct 2026) instead of a hall with a wall of door
            |                                 >>> CRYPT STAIRS (down)
   TRAINING =                                 |
   YARD (Blood Basin)                         |
-           |                                 #  SERVANTS' QUARTERS (sealed: fallen beams)
+           |                                 =  SERVANTS' QUARTERS (the butler's shop)
 ```
 
 - `data/manor_layout.json` holds the plan: area rects (one cell = 1 m; areas one cell apart, that cell becomes wall),
@@ -103,8 +130,8 @@ floor plan** (the user's sketch, Oct 2026) instead of a hall with a wall of door
   area (the same scene with Engine metadata `manor_area` = `crypt`; `underground` in the layout); the glowing circle there
   leads back up, to the top of the stairs. The cellar stairs (north wall) start a run; a run's result screen and the pause
   menu bring you back up them.
-- The Servants' quarters are drawn (dark floor, walls) but sealed by fallen beams until that room is built: an area with
-  no `room` is sealed.
+- An area with no `room` is drawn (dark floor, walls) but sealed, and a `blocked` opening gets fallen beams. Nothing
+  uses either now that the Servants' Quarters are built.
 - Adding a room above ground = a `manor.json` entry plus an area in the layout with `room`, `station` and an opening to
   the hall (and dressing in `manor_station.gd` for a new kind). Below ground = an `underground` id plus stairs.
 - Art (Oct 2026, docs/MANOR_ART.md): each area names its floor and wall art in the layout (`floor`, `wall`, plus the
@@ -137,13 +164,14 @@ Engine metadata `meta_tiers` to `{room id: tier}` (and `meta_loadout` to `[id, i
 `python3 -m unittest discover -s tests` checks `manor.json` (costs rise, unlock lists valid, every patron in the starting
 pool). `godot --headless --path . --fixed-fps 60 -s tools/manor_sim.gd` checks save and load, restoring, perks in a run,
 pact unlocks, the Yard (unbuilt tiers cannot be bought, loadout save, swap, refusal and fallback, the run equipping it, the
-Basin opening the picker), coin drops, banking at the Sanctum and losing coin on death. `tools/manor_shots.gd` takes screenshots.
+Basin opening the picker), coin drops, the Sanctum opening the shop and banking only when asked, losing coin on death,
+and walking into the Servants' Quarters. `tools/shop_sim.gd` checks the shop: prices, stock, locks, the draught, candle
+and tonic (on for one room, then off), banking, keeping, and the pact reroll. `tools/manor_shots.gd` takes screenshots.
 
 ## Planned
 
-- **Vendor** (the old butler's ghost, in the Sanctum): spend coin on a potion, a pact reroll, a candle (sanity) or a temporary
-  buff. The Sanctum then offers spend or bank.
-- **Servants' quarters** (economy: more coin, a share kept on death, better vendor stock), **Cellar / dining hall** (potions: longer-lived, start with one).
+- **The butler in the Sanctum**: a sprite for him (MANOR_ART.md section 7); today only the panel says he is there.
+- **Cellar / dining hall** (potions: longer-lived, start with one).
 - **Story gating**: restoring a room also needs a find from a biome (a ledger, a key, a portrait), added once there is more
   than one biome.
 - Chests and other coin sources, and real art for the hall, the stations and the coin.

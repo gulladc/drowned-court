@@ -7,18 +7,19 @@ extends SceneTree
 ## full = every room fully restored), abilities (on | off: off fights with the sword and dash only, as before 0.6),
 ## blood (override Blood tuning for this run, e.g. per_hit:5,drain_per_second:0), label (copied into the result so
 ## report.py can group runs by it), loadout (two ability ids, e.g. feral_thirst,blood_price; restores the Training
-## Yard so they can be equipped).
+## Yard so they can be equipped), shop (the Sanctum's shop: bank | buy | keep, see stub_vendor_menu.gd; default bank).
 ## The bot has perfect information (it reads enemy state) so treat results as relative, not as human win rates.
 
 const StubMenus := preload("res://tools/balance/stub_menus.gd")
 const StubPactMenu := preload("res://tools/balance/stub_pact_menu.gd")
+const StubVendorMenu := preload("res://tools/balance/stub_vendor_menu.gd")
 
 var slice: Node3D
 var menus: CanvasLayer
 var pact_menu: CanvasLayer
 var args := {
 	"seed": "1", "pact": "none", "skill": "0.7", "max": "1200", "start": "", "hp": "1.0", "tiers": "library:3",
-	"abilities": "on", "blood": "", "label": "", "loadout": "",
+	"abilities": "on", "blood": "", "label": "", "loadout": "", "shop": "bank",
 }
 
 var _t := 0.0
@@ -69,6 +70,11 @@ func _run() -> void:
 	slice.add_child(pact_menu)
 	slice.menus = menus
 	slice.pact_menu = pact_menu
+	slice.shop.menu.queue_free()
+	var vendor := StubVendorMenu.new()
+	vendor.policy = str(args["shop"])
+	slice.shop.add_child(vendor)
+	slice.shop.menu = vendor
 	slice.run_log.enabled = false  # never write the bot's runs into a real log
 	for part in str(args["blood"]).split(",", false):  # Blood tuning overrides, e.g. per_hit:5
 		var kv := part.split(":")
@@ -122,7 +128,8 @@ func finish(outcome: String) -> void:
 		"sanity_min": snappedf(_min_sanity, 0.1), "stand": fs.used, "kills": _kills,
 		"dmg_by_room": _round_all(_dmg_room), "time_by_room": _round_all(_room_time), "source": "bot",
 		"tiers": str(args["tiers"]), "coin_earned": slice.purse.earned, "coin_banked": slice.purse.banked,
-		"coin_lost": slice.purse.lost, "abilities": str(args["abilities"]), "blood": str(args["blood"]),
+		"coin_lost": slice.purse.lost, "coin_spent": slice.purse.spent, "bought": slice.shop.bought,
+		"shop": str(args["shop"]), "abilities": str(args["abilities"]), "blood": str(args["blood"]),
 		"label": str(args["label"]), "blood_avg": snappedf(_blood_sum / maxf(_fight_t, 0.01), 0.1),
 		"blood_flush_pct": snappedf(_flush_t / maxf(_fight_t, 0.01) * 100.0, 0.1),
 	}

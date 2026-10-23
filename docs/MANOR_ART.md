@@ -150,7 +150,14 @@ cast shadow, no glow`.
 ## 7. Later (not needed yet)
 
 - Stairs: the steps are 3D blocks today; a `stair_step.png` (seamless top-down worn stone step edge) would texture them.
-- The Crypt below ground and the Servants' quarters get their own pass when they are built out.
+- The Crypt below ground gets its own pass when it is built out.
+- The Servants' Quarters (built Oct 2026 with placeholder furniture). Same style as section 3; the code reads them as
+  `servants_table_ruined.png` / `servants_table_restored.png` once `data/manor_dressing.json` "pantry" points at them:
+
+| Files | Size (px) | Restored prompt | Ruined prompt (use restored as reference) |
+|---|---|---|---|
+| `servants_table_*.png` | 96 x 64 | long plain servants' dining table of scrubbed pine with two benches, pewter plates, a candle stub and a ledger, a row of brass service bells on a board behind it, front view seen slightly from above, [style], transparent background | the same table ruined: one bench overturned, plates broken on the floor, the bell board hanging askew, plaster rubble and dust, [style], transparent background |
+| `butler.png` | 48 x 72 | ghost of an old butler in a tailcoat, standing straight with a ledger under one arm, pale translucent blue-grey, faint glow, front view seen slightly from above, [style], transparent background | (one state: he stands in the Sanctum by the shop; not wired yet) |
 - Wall hangings (portraits, banners) need wall decals, which the code does not support yet.
 
 ## Suggested order

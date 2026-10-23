@@ -2,6 +2,7 @@ extends CanvasLayer
 ## The Sanctum's pact offer: three cards, each a boon, a curse and a sanity cost. Works with mouse, keyboard and pad.
 
 signal chosen(pact: Dictionary)
+signal reroll_requested
 
 const Sfx := preload("res://scripts/sfx.gd")
 const SanityRules := preload("res://scripts/sanity.gd")
@@ -11,6 +12,7 @@ var _header: Label
 var _root: Control
 var _first: Button
 var _decline: Button
+var _reroll: Button
 
 
 func _ready() -> void:
@@ -43,6 +45,10 @@ func _ready() -> void:
 	_decline.add_theme_font_size_override("font_size", 18)
 	_decline.pressed.connect(_pick.bind({}))
 	box.add_child(_decline)
+	_reroll = Button.new()  # the butler's reroll (sanctum_shop.gd), when he offers one
+	_reroll.add_theme_font_size_override("font_size", 18)
+	_reroll.pressed.connect(func() -> void: reroll_requested.emit())
+	box.add_child(_reroll)
 	_root.visible = false
 
 
@@ -53,8 +59,8 @@ func is_open() -> bool:
 ## Shows the cards. Each cost is previewed at the player's current sanity, because losses grow as the mind empties.
 ## A pact that would use up all remaining sanity is greyed out, unless the final stand is still available: then it can
 ## be taken on purpose and the mind empties into the fight with the Hollow Self. Declining is always allowed
-## (empty dictionary).
-func offer(pacts: Array, sanity: SanityRules, can_unmoor := false) -> void:
+## (empty dictionary). `reroll` is the butler's offer to reroll the cards ({text, ok}, or {} for none).
+func offer(pacts: Array, sanity: SanityRules, can_unmoor := false, reroll := {}) -> void:
 	for child in _row.get_children():
 		child.queue_free()
 	_header.text = "Choose a pact          Sanity %d  (%s)" % [int(sanity.value), str(sanity.state["label"])]
@@ -83,6 +89,9 @@ func offer(pacts: Array, sanity: SanityRules, can_unmoor := false) -> void:
 		_row.add_child(card)
 		if _first == null and not card.disabled:
 			_first = card
+	_reroll.visible = not reroll.is_empty()
+	_reroll.text = str(reroll.get("text", ""))
+	_reroll.disabled = not bool(reroll.get("ok", false))
 	_root.visible = true
 	get_tree().paused = true
 	if _first != null:

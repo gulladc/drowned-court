@@ -150,6 +150,47 @@
           "note": "The master's own sword is missing from the rack. The hooks are rusted shut around nothing."
         }
       ]
+    },
+    {
+      "id": "servants",
+      "name": "The Servants' Quarters",
+      "kind": "pantry",
+      "blurb": "Where the staff ate standing up and slept in shifts. The butler never left; he only stopped being seen.",
+      "tiers": [
+        {
+          "name": "The pantry cleared",
+          "cost": 150,
+          "perk": "The butler stocks a Bitter Tonic (more damage in the next room) and can reroll your pact offer.",
+          "effects": {},
+          "vendor": {
+            "unlock": [
+              "tonic",
+              "reroll"
+            ]
+          },
+          "note": "Under the rubble, the household ledger. The last entry is in a different hand, and it is not a sum."
+        },
+        {
+          "name": "The larder restocked",
+          "cost": 400,
+          "perk": "The butler keeps two of everything.",
+          "effects": {},
+          "vendor": {
+            "stock": 1
+          },
+          "note": "Every jar is labelled. Some of the labels are names."
+        },
+        {
+          "name": "The livery mended",
+          "cost": 800,
+          "perk": "Everything the butler sells costs a quarter less.",
+          "effects": {},
+          "vendor": {
+            "price": 0.75
+          },
+          "note": "One coat in the press is still warm."
+        }
+      ]
     }
   ]
 }

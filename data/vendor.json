@@ -1,0 +1,15 @@
+{
+  "_doc": "The butler's ghost: the Sanctum's shop (scripts/sanctum_shop.gd, docs/MANOR.md). Coin carried this run buys these; what is not spent can be sent home from the same panel, or kept (still at risk) for later. Per item: price in coin, stock per Sanctum visit, locked (true: only once a Servants' Quarters tier in data/manor.json unlocks it). What it does: heal (fraction of max health), sanity (points restored), effects (run mods, same keys as pacts) for `rooms` rooms after the Sanctum, reroll (the pact offer, sold in the pact panel). The Servants' tiers' \"vendor\" entries: unlock (item ids), stock (extra of every item), price (multiplier).",
+  "keeper": "The Butler",
+  "greeting": "\"The house still keeps its accounts. What will you have?\"",
+  "items": [
+    {"id": "draught", "name": "Blood-Wine Draught", "description": "Heal 35% of your health.", "price": 25, "stock": 1,
+      "heal": 0.35},
+    {"id": "votive", "name": "Votive Candle", "description": "Restore 25 sanity.", "price": 20, "stock": 1,
+      "sanity": 25},
+    {"id": "tonic", "name": "Bitter Tonic", "description": "Deal 25% more damage in the next room.", "price": 30,
+      "stock": 1, "locked": true, "effects": {"damage": 1.25}, "rooms": 1},
+    {"id": "reroll", "name": "A Word with the Patrons", "description": "Reroll the pact offer.", "price": 12,
+      "stock": 1, "locked": true, "reroll": true}
+  ]
+}

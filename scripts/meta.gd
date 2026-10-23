@@ -123,6 +123,23 @@ func active_effects() -> Array[Dictionary]:
 	return out
 
 
+## What the restored tiers (the Servants' Quarters) do to the Sanctum's shop, from their "vendor" entries: unlock (item
+## ids in data/vendor.json), stock (extra of every item), price (a multiplier).
+func vendor_perks() -> Dictionary:
+	var unlock: Array[String] = []
+	var stock := 0
+	var price := 1.0
+	for room: Dictionary in rooms():
+		var list: Array = room["tiers"]
+		for i in mini(tier_of(str(room["id"])), list.size()):
+			var v: Dictionary = (list[i] as Dictionary).get("vendor", {})
+			for id in v.get("unlock", []):
+				unlock.append(str(id))
+			stock += int(v.get("stock", 0))
+			price *= float(v.get("price", 1.0))
+	return {"unlock": unlock, "stock": stock, "price": price}
+
+
 ## Abilities that can be equipped: the starters plus every built ability a restored Training Yard tier teaches.
 func unlocked_ability_ids() -> Array[String]:
 	var out: Array[String] = []

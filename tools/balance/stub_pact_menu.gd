@@ -8,7 +8,7 @@ var slice: Node3D
 var taken := ""
 
 
-func offer(pacts: Array, sanity: RefCounted, can_unmoor := false) -> void:
+func offer(pacts: Array, sanity: RefCounted, can_unmoor := false, _reroll := {}) -> void:
 	var pick: Dictionary = {}
 	if policy == "random":
 		var options: Array = []

@@ -121,8 +121,17 @@ func _run() -> void:
 
 	var carried: int = slice.purse.carried
 	slice._enter_room(3)  # the Sanctum
-	_check("the Sanctum banks the carried coin", slice.purse.carried == 0 and slice.purse.banked == carried)
+	await create_timer(1.2).timeout
+	_check("the Sanctum opens the butler's shop", slice.shop.menu.is_open())
+	_check("entering the Sanctum banks nothing by itself", slice.purse.carried == carried and slice.purse.banked == 0)
+	slice.shop.menu._on_bank()
+	_check("sending it home banks the carried coin", slice.purse.carried == 0 and slice.purse.banked == carried)
 	_check("the banked coin reaches the Manor", slice.meta.coin == carried)
+	slice.shop.menu._on_leave()
+	await process_frame
+	_check("walking on opens the pact offer", slice.pact_menu.is_open())
+	slice.pact_menu._pick({})
+	await process_frame
 
 	slice.purse.earn(25)
 	var summary: String = slice._settle_run("death")
@@ -137,7 +146,7 @@ func _run() -> void:
 	await create_timer(0.8).timeout
 	var manor: Node3D = current_scene
 	_check("the Manor is the scene after changing to it", manor != null and manor.name == "Manor")
-	_check("the open hall holds every room above ground plus the Blood Basin", manor.stations.size() == 4)
+	_check("the open hall holds every room above ground plus the Blood Basin", manor.stations.size() == 5)
 	manor.hero.global_position = Vector3(-5.0, 0.0, -4.5)
 	await process_frame
 	var lib_walls: Dictionary = {}
@@ -156,8 +165,11 @@ func _run() -> void:
 	manor.hero.global_position = Vector3(0.0, 0.0, 6.5)
 	await process_frame
 	reached = await _walk(manor, Vector2.RIGHT, 120)
-	_check("the Servants' quarters are sealed by fallen beams (x %.1f)" % reached.x, reached.x < 6.0)
-	var basin: Node3D = manor.stations[manor.stations.size() - 1]
+	_check("the hall opens into the Servants' Quarters (walked to x %.1f)" % reached.x, reached.x > 8.0)
+	var basin: Node3D
+	for st in manor.stations:
+		if st.get("room_id") == manor.Basin.ROOM_ID:
+			basin = st
 	manor.hero.global_position = basin.position + Vector3(0.0, 0.0, 1.2)
 	await process_frame
 	Input.action_press(&"interact")

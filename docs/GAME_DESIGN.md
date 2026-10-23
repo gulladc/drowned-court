@@ -131,13 +131,12 @@ a walkable hall with a door to each ruined room, every room its own area, each r
 - **Chapel:** sanity. **Crypt:** health and potions. (Built.)
 - **Training yard** (abilities): built as a room with the Blood Basin, where you choose which two abilities to equip; its
   tiers teach Feral Thirst, Blood Price and Hemorrhage (all built Oct 2026).
-- **Cellar / dining hall** (potions), **Servants' quarters** (economy). (Planned.)
-  Build order (Oct 2026): Blood and the two starter abilities, then the Training Yard, then the in-run vendor, then
-  Servants' quarters (its perks mostly modify the vendor).
+- **Servants' quarters** (economy): built Oct 2026. Its tiers improve the butler's shop in the Sanctum (stock, the tonic
+  and the pact reroll, prices). **Cellar / dining hall** (potions): planned.
 
 Currency is one currency, **Coin** (the working name Ichor was dropped), from enemy drops and later chests. Coin is at risk
-until banked: the Sanctum sends what you carry home, a victory banks the rest, and dying loses what you still carry. Later a
-vendor lets you spend coin in the run instead of banking it. Restoring a room will eventually also need a story find from a
+until banked: at the Sanctum you choose to send what you carry home, spend it at the butler's shop, or keep it for later;
+a victory banks the rest, and dying loses what you still carry. Restoring a room will eventually also need a story find from a
 biome. Manor appearance improves as rooms are restored, which is also the visible progress marker.
 
 ---

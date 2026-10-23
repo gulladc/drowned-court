@@ -38,7 +38,8 @@ func setup(def: Dictionary, tier: int, size := 1.0) -> void:
 	radius = float(dressing.get("radius", radius)) * size
 	var centre: Dictionary = dressing.get("centre", {})
 	if not centre.is_empty():
-		_add_piece({"art": centre["art"], "scale": centre.get("scale", 1.0), "states": true, "at": [0.0, 0.0]})
+		var states: bool = centre.get("states", true)  # false: one look, greyed while ruined (placeholder art)
+		_add_piece({"art": centre["art"], "scale": centre.get("scale", 1.0), "states": states, "at": [0.0, 0.0]})
 	for piece: Dictionary in dressing.get("props", []):
 		_add_piece(piece)
 	_light = OmniLight3D.new()
