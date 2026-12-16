@@ -17,7 +17,7 @@ Read `docs/GAME_DESIGN.md` first. It is the source of truth for design. Update i
 - Content is data-driven: enemies, pacts, items live in JSON or Godot resources, not hardcoded.
 - Every sprite sheet has a JSON file next to it (frame size, animations, fps, loop). Code reads the JSON.
 - All art goes through `tools/pixel_import.py` and must pass `--check` against `assets/palettes/gothic_base.json`.
-- One locked palette per biome. Do not introduce colors outside it. `gothic_drowned.json` extends the base with slate/plum/wart tones plus the Drowned Thing art's own colors and is used for Drowned enemy sheets only (player stays on `gothic_base`). `gothic_cultist.json` (base + the cultist art's colors) is for the cultist sheet only; `gothic_witness.json` and `gothic_cantor.json` for the two Witnesses, `gothic_matriarch.json` and `gothic_pup.json` likewise for the boss and the Tentacle Pup (both built with `tools/extend_palette.py`). Exception: unlit VFX art in `assets/vfx/` (e.g. the telegraph seal, the potion pickup) may keep its own saturated accent colors, because palette-snapping washed them out.
+- One locked palette per biome. Do not introduce colors outside it. `gothic_drowned.json` extends the base with slate/plum/wart tones plus the Drowned Thing art's own colors and is used for Drowned enemy sheets only (player stays on `gothic_base`). `gothic_cultist.json` (base + the cultist art's colors) is for the cultist sheet only; `gothic_witness.json` and `gothic_cantor.json` for the two Witnesses, `gothic_matriarch.json` and `gothic_pup.json` likewise for the boss and the Tentacle Pup (both built with `tools/extend_palette.py`). Exception: unlit VFX art in `assets/vfx/` (e.g. the telegraph seal, the potion pickup) may keep its own saturated accent colors, because palette-snapping washed them out. The title screen art in `assets/ui/` (PixelLab key art and pixel-rendered lettering) also keeps its own colors.
 - Keep the project runnable at the end of every session. Commit after every working change.
 
 ## Commands
@@ -58,6 +58,15 @@ Phase 0 (style test) is done: the user ran it and the look is approved (pixel HD
 see `docs/ABILITIES.md`. The Training Yard room, its Blood Basin loadout picker and the three abilities it teaches (Feral Thirst, Blood Price,
 Hemorrhage) are built (`docs/MANOR.md`, `docs/ABILITIES.md`). The butler's shop in the Sanctum (spend, bank or keep coin; pact
 reroll) and the Servants' Quarters that improve it are built (`docs/MANOR.md`). Run rooms are bigger than the screen and take random shapes (pits, masonry notches): see `docs/PHASE2.md`. Data lives in `data/`. `docs/STYLE_TEST.md` has the asset pipeline notes.
+
+## Title screen
+
+`scenes/title.tscn` (`scripts/title_screen.gd`) is the main scene: PixelLab key art, the game's name and a blinking
+"Press Start". Start, confirm, attack, dash or interact fades to the Manor. The art is drawn at its native 344x192 on a
+stage scaled by a whole number (4x at 1280x720) and centred, so pixels stay square and the edges crop slightly.
+`python3 tools/make_title_screen.py` rebuilds `assets/ui/title_*.png`, `assets/ui/press_start.png` and the README banner
+`docs/title.png` from `raw/title/pixellab_title.png`. Lettering: UnifrakturCook (title) and Grenze Gotisch ("Press Start"),
+both SIL Open Font License, in `tools/fonts/`, rendered without anti-aliasing at native size.
 
 ## Local Windows machine
 

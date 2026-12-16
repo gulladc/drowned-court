@@ -1,5 +1,7 @@
 # The Drowned Court
 
+![The Drowned Court title screen](docs/title.png)
+
 A gothic, Lovecraftian action roguelite in the spirit of Diablo: a fixed tilted camera over lit pixel-art sprites, run-based
 progression, pacts that trade power for sanity, and a mind that frays the more you use it. Built in Godot 4.3 as a personal,
 non-commercial experiment in making a game entirely with AI tools (code and art).
