@@ -6,6 +6,8 @@ A gothic, Lovecraftian action roguelite in the spirit of Diablo: a fixed tilted 
 progression, pacts that trade power for sanity, and a mind that frays the more you use it. Built in Godot 4.3 as a personal,
 non-commercial experiment in making a game entirely with AI tools (code and art).
 
+<img src="docs/gameplay.gif" width="640" alt="Combat in The Drowned Court">
+
 **Playtesters:** see [PLAYTEST.md](PLAYTEST.md) and grab the latest build from the Releases page.
 
 ## For developers
